@@ -304,11 +304,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm mb-3">
                     <div>
                         <label class="block text-slate-300 mb-1">Датум на точење:</label>
-                        <input type="date" id="fDate" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <input type="date" id="fDate" onchange="app.onFuelContextChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
                     </div>
                     <div>
                         <label class="block text-slate-300 mb-1">Возило:</label>
-                        <select id="fVehicle" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <select id="fVehicle" onchange="app.onFuelContextChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
                             <option value="">-- Избери возило --</option>
                         </select>
                     </div>
@@ -350,6 +350,9 @@
                         <button type="button" id="cancelFuelEditBtn" onclick="app.cancelFuelEdit()" class="hidden bg-slate-800 hover:bg-slate-750 text-slate-200 px-3 py-2.5 rounded-xl">Откажи</button>
                     </div>
                 </div>
+                <div id="fuelMatchedWaybillHint" class="mt-2.5 text-xs text-pink-300 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
+                    Избери возило и датум за автоматско совпаѓање со патен налог.
+                </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
                 <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-gas-pump text-pink-600"></i> Историја на Точења по Вид на Гориво</h3>
@@ -364,12 +367,13 @@
                                 <th class="pb-3 px-3">Цена / L</th>
                                 <th class="pb-3 px-3">Сума (МКД)</th>
                                 <th class="pb-3 px-3">Километри</th>
+                                <th class="pb-3 px-3">Патен Налог</th>
                                 <th class="pb-3 px-3">Возач</th>
                                 <th class="pb-3 px-3 text-right">Акција</th>
                             </tr>
                         </thead>
                         <tbody id="fuelTableBody">
-                            <tr><td colspan="9" class="text-center py-6 text-slate-400">Вчитување...</td></tr>
+                            <tr><td colspan="10" class="text-center py-6 text-slate-400">Вчитување...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -490,17 +494,17 @@
 
         <!-- TAB 4: TOLLS & WAYBILLS -->
         <div id="tabTolls" class="hidden space-y-6">
-            <div id="adminPanelTolls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                <h3 id="tollFormTitle" class="text-base font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-plus-circle text-pink-600"></i> Патарина, Возач, Патен Налог & Релација</h3>
+            <div id="adminPanelTolls" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <h3 id="tollFormTitle" class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-plus-circle text-pink-600"></i> Патен Налог, Возач, Релација, Километража & Патарина</h3>
                 <input type="hidden" id="editTollKey" value="">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 text-sm items-end">
                     <div>
                         <label class="block text-slate-300 mb-1">Датум:</label>
-                        <input type="date" id="tDate" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <input type="date" id="tDate" onchange="app.onWaybillContextChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
                     </div>
                     <div>
                         <label class="block text-slate-300 mb-1">Возило:</label>
-                        <select id="tVehicle" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <select id="tVehicle" onchange="app.onWaybillContextChange()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
                             <option value="">-- Избери возило --</option>
                         </select>
                     </div>
@@ -527,11 +531,40 @@
                         <button type="button" id="cancelTollEditBtn" onclick="app.cancelTollEdit()" class="hidden bg-slate-800 hover:bg-slate-750 text-slate-200 px-3 py-2 rounded-xl">Откажи</button>
                     </div>
                 </div>
+
+                <!-- MILEAGE & FUEL LINK BAR FOR WAYBILL -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm bg-slate-950 p-3.5 rounded-xl border border-slate-800 items-end">
+                    <div>
+                        <label class="block text-slate-300 mb-1">Почетна км (автоматски):</label>
+                        <input type="number" id="tStartKm" oninput="app.calculateWaybillKm()" placeholder="Се пополнува..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 mb-1">Крајна км (празно = од следно гориво):</label>
+                        <div class="flex gap-1.5">
+                            <input type="number" id="tEndKm" oninput="app.calculateWaybillKm()" placeholder="Остави празно или внеси" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                            <button type="button" onclick="app.fillEndKmFromFuel()" class="bg-slate-800 hover:bg-slate-700 text-pink-400 border border-slate-700 px-3 py-2 rounded-xl text-xs font-semibold shrink-0 transition" title="Преземи километража од следна испратница за гориво">
+                                <i class="fa-solid fa-gas-pump"></i> Од гориво
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 mb-1">Поминати км:</label>
+                        <input type="text" id="tDrivenKm" readonly placeholder="0 км" class="w-full bg-slate-900 border border-pink-600/40 rounded-xl px-3 py-2 text-pink-400 font-bold">
+                    </div>
+                    <div id="waybillKmHint" class="text-xs text-slate-300 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 min-h-[42px] flex items-center">
+                        Избери возило за автоматска почетна/крајна км од гориво.
+                    </div>
+                </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                    <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-road text-pink-600"></i> Евиденција на Патни Налози, Релации и Патарини</h3>
-                    <div id="tollFilterSummary" class="text-sm text-pink-400 font-bold"></div>
+                    <h3 class="text-base font-bold text-white flex items-center gap-2"><i class="fa-solid fa-road text-pink-600"></i> Евиденција на Патни Налози, Километража, Релации и Патарини</h3>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <div id="tollFilterSummary" class="text-sm text-pink-400 font-bold"></div>
+                        <button type="button" id="syncWaybillGapsBtn" onclick="app.autoFillAllWaybillGaps(true)" class="hidden bg-pink-950/60 hover:bg-pink-900/60 text-pink-200 border border-pink-500/40 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Автоматски затвори ги сите празни крајни км од следните испратници за гориво">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Затвори дупки од гориво
+                        </button>
+                    </div>
                 </div>
 
                 <!-- FILTER BAR FOR TOLLS & WAYBILLS -->
@@ -570,12 +603,14 @@
                                 <th class="pb-3 px-3">Возач</th>
                                 <th class="pb-3 px-3">Патен Налог</th>
                                 <th class="pb-3 px-3">Релација</th>
+                                <th class="pb-3 px-3">Почетна / Крајна Км</th>
+                                <th class="pb-3 px-3">Поминати Км</th>
                                 <th class="pb-3 px-3">Патарина (МКД)</th>
                                 <th class="pb-3 px-3 text-right">Акција</th>
                             </tr>
                         </thead>
                         <tbody id="tollsTableBody">
-                            <tr><td colspan="7" class="text-center py-6 text-slate-400">Нема патни налози.</td></tr>
+                            <tr><td colspan="9" class="text-center py-6 text-slate-400">Нема патни налози.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -704,7 +739,9 @@
         const app = {
             SERVICE_ALERT_KM: 1000,
             isAdmin: false,
+            isSyncingWaybillGaps: false,
             allVehiclesData: {},
+            allFuelData: {},
             allServicesData: {},
             allTollsData: {},
             vehiclesMap: {},
@@ -721,6 +758,8 @@
                     document.getElementById('adminPanelService').classList.remove('hidden');
                     document.getElementById('adminPanelRegs').classList.remove('hidden');
                     document.getElementById('adminPanelTolls').classList.remove('hidden');
+                    const syncBtn = document.getElementById('syncWaybillGapsBtn');
+                    if (syncBtn) syncBtn.classList.remove('hidden');
                     this.initData();
                 } else {
                     alert('Погрешна лозинка!');
@@ -735,6 +774,8 @@
                 document.getElementById('adminPanelService').classList.add('hidden');
                 document.getElementById('adminPanelRegs').classList.add('hidden');
                 document.getElementById('adminPanelTolls').classList.add('hidden');
+                const syncBtn = document.getElementById('syncWaybillGapsBtn');
+                if (syncBtn) syncBtn.classList.add('hidden');
                 this.initData();
             },
             switchTab(tab) {
@@ -754,15 +795,307 @@
                     if (fDateEl && !fDateEl.value) {
                         fDateEl.value = new Date().toISOString().split('T')[0];
                     }
+                    this.onFuelContextChange();
                 }
                 if(tab === 'tolls') {
                     const tDateEl = document.getElementById('tDate');
                     if (tDateEl && !tDateEl.value) {
                         tDateEl.value = new Date().toISOString().split('T')[0];
                     }
+                    this.onWaybillContextChange();
                 }
                 if(tab === 'reports') {
                     this.generateDashboardReport();
+                }
+            },
+
+            // WAYBILL <-> FUEL MILEAGE HELPERS
+            getFuelReadingsForVehicle(plate) {
+                const readings = [];
+                Object.entries(this.allFuelData || {}).forEach(([key, f]) => {
+                    if (f.vehicle === plate) {
+                        const km = parseFloat(f.km);
+                        readings.push({
+                            key,
+                            date: f.date || '',
+                            km: !Number.isNaN(km) && km > 0 ? km : null,
+                            liters: f.liters || '',
+                            cost: f.cost || '',
+                            driver: f.driver || ''
+                        });
+                    }
+                });
+                readings.sort((a, b) => {
+                    const dCmp = (b.date || '').localeCompare(a.date || '');
+                    if (dCmp !== 0) return dCmp;
+                    return (b.km || 0) - (a.km || 0);
+                });
+                return readings;
+            },
+
+            findNextFuelAfterOrOn(plate, dateStr, minKm = 0) {
+                const readings = this.getFuelReadingsForVehicle(plate)
+                    .filter(r => r.km !== null)
+                    .sort((a, b) => {
+                        const dCmp = (a.date || '').localeCompare(b.date || '');
+                        if (dCmp !== 0) return dCmp;
+                        return a.km - b.km;
+                    });
+
+                for (const r of readings) {
+                    if (dateStr && r.date && r.date < dateStr) continue;
+                    if (minKm > 0 && r.km < minKm) continue;
+                    return r;
+                }
+                return null;
+            },
+
+            getLatestKnownKmForVehicle(plate, beforeDate = '', excludeWaybillKey = '') {
+                let best = null;
+                const consider = (kmVal, dateVal, sourceLabel) => {
+                    const num = parseFloat(kmVal);
+                    if (Number.isNaN(num) || num <= 0) return;
+                    if (beforeDate && dateVal && dateVal > beforeDate) return;
+                    if (!best || (dateVal || '').localeCompare(best.date || '') > 0 || ((dateVal || '') === (best.date || '') && num > best.km)) {
+                        best = { km: num, date: dateVal || '', source: sourceLabel };
+                    }
+                };
+
+                Object.values(this.allFuelData || {}).forEach(f => {
+                    if (f.vehicle === plate) {
+                        consider(f.km, f.date, `Гориво (${f.date || 'без датум'}, ${f.liters || 0}L)`);
+                    }
+                });
+
+                Object.values(this.allServicesData || {}).forEach(s => {
+                    if (s.vehicle === plate) {
+                        consider(s.km, s.date, `Сервис (${s.date || 'без датум'})`);
+                    }
+                });
+
+                Object.entries(this.allTollsData || {}).forEach(([key, t]) => {
+                    if (key === excludeWaybillKey) return;
+                    if (t.vehicle === plate) {
+                        consider(t.endKm || t.startKm, t.date, `Налог ${t.waybill || '#'}`);
+                    }
+                });
+
+                return best;
+            },
+
+            // AUTOMATICALLY CLOSE GAPS ON OPEN WAYBILLS FROM NEXT FUEL SLIP
+            autoFillAllWaybillGaps(showFeedback = false) {
+                if (!this.isAdmin || this.isSyncingWaybillGaps) return;
+                const tollsObj = this.allTollsData || {};
+                const keys = Object.keys(tollsObj);
+                if (keys.length === 0) {
+                    if (showFeedback) alert('Нема внесени патни налози.');
+                    return;
+                }
+
+                // Group waybills by vehicle chronologically
+                const byVehicle = {};
+                keys.forEach(key => {
+                    const t = tollsObj[key];
+                    if (!t || !t.vehicle) return;
+                    if (!byVehicle[t.vehicle]) byVehicle[t.vehicle] = [];
+                    byVehicle[t.vehicle].push({ key, ...t });
+                });
+
+                const updates = {};
+                let closedCount = 0;
+
+                Object.entries(byVehicle).forEach(([plate, list]) => {
+                    list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+                    let rollingKm = 0;
+
+                    list.forEach((item, idx) => {
+                        let sKm = parseFloat(item.startKm);
+                        let eKm = parseFloat(item.endKm);
+                        let changed = false;
+                        let autoSource = item.endKmSource || '';
+
+                        // Fill missing startKm from rollingKm or prior fuel/service
+                        if (Number.isNaN(sKm) || sKm <= 0) {
+                            if (rollingKm > 0) {
+                                sKm = rollingKm;
+                                changed = true;
+                            } else {
+                                const prior = this.getLatestKnownKmForVehicle(plate, item.date || '', item.key);
+                                if (prior && prior.km > 0) {
+                                    sKm = prior.km;
+                                    changed = true;
+                                }
+                            }
+                        }
+
+                        // Fill missing endKm from next fuel slip on/after waybill date (or next waybill startKm)
+                        if (Number.isNaN(eKm) || eKm <= 0) {
+                            const nextFuel = this.findNextFuelAfterOrOn(plate, item.date || '', !Number.isNaN(sKm) ? sKm : 0);
+                            if (nextFuel && nextFuel.km > 0) {
+                                eKm = nextFuel.km;
+                                autoSource = `Гориво (${nextFuel.date || '-'})`;
+                                changed = true;
+                            } else if (idx + 1 < list.length) {
+                                const nextOrderStart = parseFloat(list[idx + 1].startKm);
+                                if (!Number.isNaN(nextOrderStart) && nextOrderStart > 0 && (Number.isNaN(sKm) || nextOrderStart >= sKm)) {
+                                    eKm = nextOrderStart;
+                                    autoSource = `Следен налог (${list[idx + 1].waybill || '#'})`;
+                                    changed = true;
+                                }
+                            }
+                        }
+
+                        if (!Number.isNaN(eKm) && eKm > 0) {
+                            rollingKm = Math.max(rollingKm, eKm);
+                        } else if (!Number.isNaN(sKm) && sKm > 0) {
+                            rollingKm = Math.max(rollingKm, sKm);
+                        }
+
+                        if (changed) {
+                            const driven = (!Number.isNaN(sKm) && !Number.isNaN(eKm) && eKm >= sKm) ? String(eKm - sKm) : '';
+                            updates[`tolls/${item.key}/startKm`] = !Number.isNaN(sKm) && sKm > 0 ? String(sKm) : '';
+                            updates[`tolls/${item.key}/endKm`] = !Number.isNaN(eKm) && eKm > 0 ? String(eKm) : '';
+                            updates[`tolls/${item.key}/drivenKm`] = driven;
+                            if (autoSource) {
+                                updates[`tolls/${item.key}/endKmSource`] = autoSource;
+                            }
+                            if (!Number.isNaN(eKm) && eKm > 0) {
+                                closedCount++;
+                            }
+                        }
+                    });
+                });
+
+                if (Object.keys(updates).length > 0) {
+                    this.isSyncingWaybillGaps = true;
+                    db.ref().update(updates).finally(() => {
+                        this.isSyncingWaybillGaps = false;
+                        if (showFeedback) {
+                            alert(`Автоматски се ажурирани и затворени ${closedCount} патни налози со километража од гориво!`);
+                        }
+                    });
+                } else if (showFeedback) {
+                    alert('Сите патни налози веќе имаат уредна километража или нема понова испратница за гориво.');
+                }
+            },
+
+            findMatchingWaybillsForFuel(plate, dateStr) {
+                if (!plate || !dateStr) return [];
+                return Object.values(this.allTollsData || {}).filter(t => t.vehicle === plate && t.date === dateStr);
+            },
+
+            onFuelContextChange() {
+                const plate = document.getElementById('fVehicle')?.value || '';
+                const dateStr = document.getElementById('fDate')?.value || '';
+                const hintEl = document.getElementById('fuelMatchedWaybillHint');
+                if (!hintEl) return;
+
+                if (!plate || !dateStr) {
+                    hintEl.innerHTML = 'Избери возило и датум за автоматско совпаѓање со патен налог.';
+                    return;
+                }
+
+                const matched = this.findMatchingWaybillsForFuel(plate, dateStr);
+                const openOrders = Object.values(this.allTollsData || {}).filter(
+                    t => t.vehicle === plate && (!t.endKm || Number(t.endKm) <= 0) && (!t.date || t.date <= dateStr)
+                );
+
+                if (matched.length > 0) {
+                    const labels = matched.map(m => `<b>${m.waybill || 'Без бр.'}</b> (${m.route || 'без релација'})`).join(', ');
+                    const openNote = openOrders.length > 0 ? ` • Ќе затвори <b>${openOrders.length}</b> отворен налог со оваа км` : '';
+                    hintEl.innerHTML = `<i class="fa-solid fa-link text-pink-400 mr-1"></i> Поврзан патен налог на ${dateStr}: ${labels}${openNote}`;
+                } else {
+                    const latest = this.getLatestKnownKmForVehicle(plate, dateStr);
+                    const kmInfo = latest ? ` • Последна позната км: <b>${latest.km.toLocaleString()} км</b> (${latest.source})` : '';
+                    const openNote = openOrders.length > 0 ? ` • Ќе затвори <b>${openOrders.length}</b> претходен налог без крајна км` : '';
+                    hintEl.innerHTML = `<span class="text-slate-300">Нема патен налог на ${dateStr} за ${plate}${kmInfo}${openNote}.</span>`;
+                }
+            },
+
+            onWaybillContextChange() {
+                const editKey = document.getElementById('editTollKey')?.value || '';
+                const plate = document.getElementById('tVehicle')?.value || '';
+                const dateStr = document.getElementById('tDate')?.value || '';
+                const startInput = document.getElementById('tStartKm');
+                const endInput = document.getElementById('tEndKm');
+                const hintEl = document.getElementById('waybillKmHint');
+
+                if (!plate) {
+                    if (hintEl) hintEl.innerText = 'Избери возило за автоматска почетна/крајна км од гориво.';
+                    this.calculateWaybillKm();
+                    return;
+                }
+
+                const fuelReadings = this.getFuelReadingsForVehicle(plate).filter(r => r.km !== null);
+                const latest = this.getLatestKnownKmForVehicle(plate, dateStr, editKey);
+
+                if (!editKey && startInput && latest) {
+                    startInput.value = latest.km;
+                }
+
+                const startKmNum = parseFloat(startInput?.value) || (latest ? latest.km : 0);
+                const nextFuel = this.findNextFuelAfterOrOn(plate, dateStr, startKmNum);
+
+                // If endKm is empty and there is already a fuel slip on/after this date, auto-suggest it
+                if (!editKey && endInput && !endInput.value && nextFuel && nextFuel.km > startKmNum) {
+                    endInput.value = nextFuel.km;
+                }
+
+                if (hintEl) {
+                    if (nextFuel && nextFuel.km > 0) {
+                        hintEl.innerHTML = `<span>Следно гориво (${plate}): <b class="text-pink-400">${nextFuel.km.toLocaleString()} км</b> (${nextFuel.date || '-'})</span>`;
+                    } else if (fuelReadings.length > 0) {
+                        const topFuel = fuelReadings[0];
+                        hintEl.innerHTML = `<span>Последно гориво: <b class="text-pink-400">${topFuel.km.toLocaleString()} км</b> (${topFuel.date || '-'}) — ако нема крајна км, ќе се затвори при следно точење.</span>`;
+                    } else if (latest) {
+                        hintEl.innerHTML = `<span>Последна км: <b class="text-white">${latest.km.toLocaleString()} км</b> (${latest.source})</span>`;
+                    } else {
+                        hintEl.innerHTML = `<span class="text-slate-400">Нема запис за км од гориво за ${plate}.</span>`;
+                    }
+                }
+
+                this.calculateWaybillKm();
+            },
+
+            fillEndKmFromFuel() {
+                const plate = document.getElementById('tVehicle')?.value || '';
+                const dateStr = document.getElementById('tDate')?.value || '';
+                const startKmNum = parseFloat(document.getElementById('tStartKm')?.value) || 0;
+                if (!plate) {
+                    alert('Прво избери возило!');
+                    return;
+                }
+                const fuelReadings = this.getFuelReadingsForVehicle(plate).filter(r => r.km !== null);
+                if (fuelReadings.length === 0) {
+                    alert('Нема точење гориво со внесена километража за ова возило!');
+                    return;
+                }
+                const nextOrSame = this.findNextFuelAfterOrOn(plate, dateStr, startKmNum);
+                const chosen = nextOrSame || fuelReadings[0];
+                document.getElementById('tEndKm').value = chosen.km;
+                this.calculateWaybillKm();
+            },
+
+            calculateWaybillKm() {
+                const startVal = parseFloat(document.getElementById('tStartKm')?.value);
+                const endVal = parseFloat(document.getElementById('tEndKm')?.value);
+                const drivenEl = document.getElementById('tDrivenKm');
+                if (!drivenEl) return;
+
+                if (!Number.isNaN(startVal) && !Number.isNaN(endVal) && endVal > 0) {
+                    const diff = endVal - startVal;
+                    drivenEl.value = `${diff.toLocaleString()} км`;
+                    if (diff < 0) {
+                        drivenEl.className = 'w-full bg-red-950/60 border border-red-500 rounded-xl px-3 py-2 text-red-300 font-bold';
+                    } else if (diff > 1000) {
+                        drivenEl.className = 'w-full bg-amber-950/60 border border-amber-500 rounded-xl px-3 py-2 text-amber-300 font-bold';
+                    } else {
+                        drivenEl.className = 'w-full bg-slate-900 border border-pink-600/40 rounded-xl px-3 py-2 text-pink-400 font-bold';
+                    }
+                } else {
+                    drivenEl.value = '';
+                    drivenEl.className = 'w-full bg-slate-900 border border-pink-600/40 rounded-xl px-3 py-2 text-pink-400 font-bold';
                 }
             },
 
@@ -1303,6 +1636,7 @@
                 document.getElementById('fPricePerLiter').value = '';
                 document.getElementById('fCost').value = '';
                 document.getElementById('fKm').value = '';
+                this.onFuelContextChange();
             },
             editFuel(key, date, vehicle, type, liters, pricePerLiter, cost, km, driver) {
                 document.getElementById('editFuelKey').value = key;
@@ -1316,6 +1650,7 @@
                 document.getElementById('fDriver').value = driver;
                 document.getElementById('fuelFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-pink-600"></i> Измени Точење Гориво`;
                 document.getElementById('cancelFuelEditBtn').classList.remove('hidden');
+                this.onFuelContextChange();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             },
             cancelFuelEdit() {
@@ -1327,6 +1662,49 @@
                 document.getElementById('fKm').value = '';
                 document.getElementById('fuelFormTitle').innerHTML = `<i class="fa-solid fa-plus-circle text-pink-600"></i> Евиденција на Точење Гориво`;
                 document.getElementById('cancelFuelEditBtn').classList.add('hidden');
+                this.onFuelContextChange();
+            },
+
+            renderFuelTable() {
+                const data = this.allFuelData;
+                const tbody = document.getElementById('fuelTableBody');
+                tbody.innerHTML = '';
+                if (!data || Object.keys(data).length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">Нема точења.</td></tr>`;
+                    return;
+                }
+                Object.keys(data).forEach(key => {
+                    const f = data[key];
+                    const lNum = parseFloat(f.liters);
+                    const cNum = parseFloat(f.cost);
+                    const unitPrice = f.pricePerLiter
+                        ? Number(f.pricePerLiter)
+                        : (!Number.isNaN(lNum) && !Number.isNaN(cNum) && lNum > 0 ? Math.round((cNum / lNum) * 100) / 100 : null);
+                    const matchedBills = this.findMatchingWaybillsForFuel(f.vehicle, f.date);
+                    const waybillBadge = matchedBills.length > 0
+                        ? matchedBills.map(m => `<span class="bg-pink-950/60 border border-pink-500/40 text-pink-300 px-2 py-0.5 rounded text-xs font-semibold">${m.waybill || 'Налог'}</span>`).join(' ')
+                        : '<span class="text-slate-500 text-xs">-</span>';
+
+                    tbody.innerHTML += `
+                        <tr class="border-b border-slate-800/50 hover:bg-slate-800/30">
+                            <td class="py-3 px-3 text-slate-300">${f.date || '-'}</td>
+                            <td class="py-3 px-3 font-medium text-white">${f.vehicle}</td>
+                            <td class="py-3 px-3 text-slate-200"><span class="bg-slate-800 px-2.5 py-1 rounded">${f.type || 'Дизел'}</span></td>
+                            <td class="py-3 px-3 text-slate-200">${f.liters} L</td>
+                            <td class="py-3 px-3 text-slate-200">${unitPrice ? unitPrice + ' ден.' : '-'}</td>
+                            <td class="py-3 px-3 text-pink-400 font-bold">${Number(f.cost).toLocaleString()} ден.</td>
+                            <td class="py-3 px-3 text-slate-200">${f.km ? Number(f.km).toLocaleString() + ' км' : '-'}</td>
+                            <td class="py-3 px-3">${waybillBadge}</td>
+                            <td class="py-3 px-3 text-slate-200">${f.driver || '-'}</td>
+                            <td class="py-3 px-3 text-right space-x-1">
+                                ${this.isAdmin ? `
+                                    <button type="button" onclick="app.editFuel('${key}', '${f.date || ''}', '${f.vehicle}', '${f.type || 'Дизел'}', '${f.liters}', '${unitPrice || ''}', '${f.cost}', '${f.km || ''}', '${f.driver || ''}')" class="text-amber-400 hover:text-amber-300 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg" title="Измени"><i class="fa-solid fa-pen"></i></button>
+                                    <button type="button" onclick="app.removeRecord('fuel', '${key}')" class="text-red-400 hover:text-red-300 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg" title="Избриши"><i class="fa-solid fa-trash"></i></button>
+                                ` : '<span class="text-slate-500">-</span>'}
+                            </td>
+                        </tr>
+                    `;
+                });
             },
 
             // REGISTRATION & OTHER COSTS EDIT
@@ -1383,22 +1761,54 @@
                 const waybill = document.getElementById('tWaybill').value.trim();
                 const route = document.getElementById('tRoute').value.trim();
                 const cost = document.getElementById('tCost').value.trim();
+                const startKm = document.getElementById('tStartKm').value.trim();
+                let endKm = document.getElementById('tEndKm').value.trim();
+                let endKmSource = '';
+
                 if(!vehicle || !cost) { alert('Избери возило и внеси сума!'); return; }
 
-                const payload = { vehicle, driver, waybill, route, cost, date };
+                const sNum = parseFloat(startKm);
+                let eNum = parseFloat(endKm);
+
+                // If endKm was left blank, check if a fuel slip on/after this date already exists
+                if ((Number.isNaN(eNum) || eNum <= 0)) {
+                    const nextFuel = this.findNextFuelAfterOrOn(vehicle, date, !Number.isNaN(sNum) ? sNum : 0);
+                    if (nextFuel && nextFuel.km > 0) {
+                        eNum = nextFuel.km;
+                        endKm = String(eNum);
+                        endKmSource = `Гориво (${nextFuel.date || '-'})`;
+                    }
+                }
+
+                if (!Number.isNaN(sNum) && !Number.isNaN(eNum) && eNum > 0) {
+                    if (eNum < sNum) {
+                        if (!confirm(`Крајната км (${eNum.toLocaleString()}) е помала од почетната (${sNum.toLocaleString()}). Дали сакаш сепак да зачуваш?`)) return;
+                    } else if ((eNum - sNum) > 1000) {
+                        if (!confirm(`Разликата е ${(eNum - sNum).toLocaleString()} км (${sNum.toLocaleString()} → ${eNum.toLocaleString()}). Дали е точна бројката?`)) return;
+                    }
+                }
+
+                const drivenKm = (!Number.isNaN(sNum) && !Number.isNaN(eNum) && eNum >= sNum) ? String(eNum - sNum) : '';
+                const payload = { vehicle, driver, waybill, route, cost, date, startKm, endKm, drivenKm, endKmSource };
+
                 if(editKey) {
                     db.ref('tolls/' + editKey).set(payload);
+                    this.syncVehicleKmIfHigher(vehicle, endKm || startKm);
                     alert('Успешно ажуриран патен налог!');
                     this.cancelTollEdit();
                 } else {
                     db.ref('tolls').push(payload);
+                    this.syncVehicleKmIfHigher(vehicle, endKm || startKm);
                     alert('Успешно зачуван патен налог!');
                 }
                 document.getElementById('tWaybill').value = '';
                 document.getElementById('tRoute').value = '';
                 document.getElementById('tCost').value = '';
+                document.getElementById('tEndKm').value = '';
+                document.getElementById('tDrivenKm').value = '';
+                this.onWaybillContextChange();
             },
-            editToll(key, date, vehicle, driver, waybill, route, cost) {
+            editToll(key, date, vehicle, driver, waybill, route, cost, startKm = '', endKm = '') {
                 document.getElementById('editTollKey').value = key;
                 document.getElementById('tDate').value = date || new Date().toISOString().split('T')[0];
                 document.getElementById('tVehicle').value = vehicle;
@@ -1406,8 +1816,12 @@
                 document.getElementById('tWaybill').value = waybill;
                 document.getElementById('tRoute').value = route;
                 document.getElementById('tCost').value = cost;
+                document.getElementById('tStartKm').value = startKm || '';
+                document.getElementById('tEndKm').value = endKm || '';
+                this.calculateWaybillKm();
                 document.getElementById('tollFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-pink-600"></i> Измени Патен Налог & Патарина`;
                 document.getElementById('cancelTollEditBtn').classList.remove('hidden');
+                this.onWaybillContextChange();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             },
             cancelTollEdit() {
@@ -1416,8 +1830,12 @@
                 document.getElementById('tWaybill').value = '';
                 document.getElementById('tRoute').value = '';
                 document.getElementById('tCost').value = '';
-                document.getElementById('tollFormTitle').innerHTML = `<i class="fa-solid fa-plus-circle text-pink-600"></i> Патарина, Возач, Патен Налог & Релација`;
+                document.getElementById('tStartKm').value = '';
+                document.getElementById('tEndKm').value = '';
+                document.getElementById('tDrivenKm').value = '';
+                document.getElementById('tollFormTitle').innerHTML = `<i class="fa-solid fa-plus-circle text-pink-600"></i> Патен Налог, Возач, Релација, Километража & Патарина`;
                 document.getElementById('cancelTollEditBtn').classList.add('hidden');
+                this.onWaybillContextChange();
             },
             resetTollFilter() {
                 document.getElementById('filterTVehicle').value = '';
@@ -1439,13 +1857,14 @@
                 tbody.innerHTML = '';
 
                 if (Object.keys(data).length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Нема патни налози.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">Нема патни налози.</td></tr>`;
                     if (summaryEl) summaryEl.innerText = '';
                     return;
                 }
 
                 const entries = [];
                 let filteredSum = 0;
+                let filteredDrivenKm = 0;
 
                 Object.keys(data).forEach(key => {
                     const t = data[key];
@@ -1455,15 +1874,27 @@
                     if (fEnd && (!t.date || t.date > fEnd)) return;
 
                     filteredSum += Number(t.cost) || 0;
-                    entries.push({ key, t });
+                    const sN = parseFloat(t.startKm);
+                    const eN = parseFloat(t.endKm);
+                    const dKm = t.drivenKm ? Number(t.drivenKm) : ((!Number.isNaN(sN) && !Number.isNaN(eN) && eN >= sN) ? (eN - sN) : 0);
+                    filteredDrivenKm += dKm;
+                    entries.push({ key, t, dKm });
                 });
 
                 entries.sort((a, b) => (b.t.date || '').localeCompare(a.t.date || ''));
 
                 if (entries.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Нема пронајдено патни налози за избраниот филтер.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">Нема пронајдено патни налози за избраниот филтер.</td></tr>`;
                 } else {
-                    entries.forEach(({ key, t }) => {
+                    entries.forEach(({ key, t, dKm }) => {
+                        const autoBadge = t.endKmSource
+                            ? ` <span class="bg-pink-950/70 border border-pink-500/40 text-pink-300 px-1.5 py-0.5 rounded text-[10px] font-semibold" title="${t.endKmSource}">од гориво</span>`
+                            : (!t.endKm ? ` <span class="bg-amber-950/70 border border-amber-500/40 text-amber-300 px-1.5 py-0.5 rounded text-[10px]">чека гориво</span>` : '');
+                        const kmRangeText = (t.startKm || t.endKm)
+                            ? `${t.startKm ? Number(t.startKm).toLocaleString() : '-'} → ${t.endKm ? Number(t.endKm).toLocaleString() : '-'}${autoBadge}`
+                            : '-';
+                        const drivenText = dKm > 0 ? `<span class="text-emerald-400 font-semibold">${dKm.toLocaleString()} км</span>` : '<span class="text-slate-400">-</span>';
+
                         tbody.innerHTML += `
                             <tr class="border-b border-slate-800/50 hover:bg-slate-800/30">
                                 <td class="py-3 px-3 text-slate-300">${t.date || '-'}</td>
@@ -1471,10 +1902,12 @@
                                 <td class="py-3 px-3 text-slate-200">${t.driver || '-'}</td>
                                 <td class="py-3 px-3 text-slate-200 font-semibold">${t.waybill || '-'}</td>
                                 <td class="py-3 px-3 text-slate-200">${t.route || '-'}</td>
+                                <td class="py-3 px-3 text-slate-200 text-xs">${kmRangeText}</td>
+                                <td class="py-3 px-3">${drivenText}</td>
                                 <td class="py-3 px-3 text-pink-400 font-bold">${Number(t.cost || 0).toLocaleString()} ден.</td>
                                 <td class="py-3 px-3 text-right space-x-1">
                                     ${this.isAdmin ? `
-                                        <button type="button" onclick="app.editToll('${key}', '${t.date || ''}', '${t.vehicle}', '${t.driver || ''}', '${t.waybill || ''}', '${t.route || ''}', '${t.cost}')" class="text-amber-400 hover:text-amber-300 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg" title="Измени"><i class="fa-solid fa-pen"></i></button>
+                                        <button type="button" onclick="app.editToll('${key}', '${t.date || ''}', '${t.vehicle}', '${t.driver || ''}', '${t.waybill || ''}', '${t.route || ''}', '${t.cost}', '${t.startKm || ''}', '${t.endKm || ''}')" class="text-amber-400 hover:text-amber-300 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg" title="Измени"><i class="fa-solid fa-pen"></i></button>
                                         <button type="button" onclick="app.removeRecord('tolls', '${key}')" class="text-red-400 hover:text-red-300 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg" title="Избриши"><i class="fa-solid fa-trash"></i></button>
                                     ` : '<span class="text-slate-500">-</span>'}
                                 </td>
@@ -1484,9 +1917,10 @@
                 }
 
                 if (summaryEl) {
+                    const kmPart = filteredDrivenKm > 0 ? ` | Поминати: ${filteredDrivenKm.toLocaleString()} км` : '';
                     summaryEl.innerText = isFiltering
-                        ? `Пронајдено: ${entries.length} налози | Вкупно патарини: ${filteredSum.toLocaleString()} ден.`
-                        : `Вкупно налози: ${entries.length} | Патарини: ${filteredSum.toLocaleString()} ден.`;
+                        ? `Пронајдено: ${entries.length} налози | Патарини: ${filteredSum.toLocaleString()} ден.${kmPart}`
+                        : `Вкупно налози: ${entries.length} | Патарини: ${filteredSum.toLocaleString()} ден.${kmPart}`;
                 }
             },
 
@@ -1583,40 +2017,17 @@
                     this.renderVehiclesTable();
                     this.renderServicesTable();
                     this.updateServiceNotifications();
+                    this.onWaybillContextChange();
+                    this.onFuelContextChange();
                 });
 
-                // Fuel listener
+                // Fuel listener — automatically closes open waybill gaps when fuel slips arrive
                 db.ref('fuel').on('value', (snapshot) => {
-                    const data = snapshot.val();
-                    const tbody = document.getElementById('fuelTableBody');
-                    tbody.innerHTML = '';
-                    if (!data) { tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">Нема точења.</td></tr>`; return; }
-                    Object.keys(data).forEach(key => {
-                        const f = data[key];
-                        const lNum = parseFloat(f.liters);
-                        const cNum = parseFloat(f.cost);
-                        const unitPrice = f.pricePerLiter
-                            ? Number(f.pricePerLiter)
-                            : (!Number.isNaN(lNum) && !Number.isNaN(cNum) && lNum > 0 ? Math.round((cNum / lNum) * 100) / 100 : null);
-                        tbody.innerHTML += `
-                            <tr class="border-b border-slate-800/50 hover:bg-slate-800/30">
-                                <td class="py-3 px-3 text-slate-300">${f.date || '-'}</td>
-                                <td class="py-3 px-3 font-medium text-white">${f.vehicle}</td>
-                                <td class="py-3 px-3 text-slate-200"><span class="bg-slate-800 px-2.5 py-1 rounded">${f.type || 'Дизел'}</span></td>
-                                <td class="py-3 px-3 text-slate-200">${f.liters} L</td>
-                                <td class="py-3 px-3 text-slate-200">${unitPrice ? unitPrice + ' ден.' : '-'}</td>
-                                <td class="py-3 px-3 text-pink-400 font-bold">${Number(f.cost).toLocaleString()} ден.</td>
-                                <td class="py-3 px-3 text-slate-200">${f.km ? Number(f.km).toLocaleString() + ' км' : '-'}</td>
-                                <td class="py-3 px-3 text-slate-200">${f.driver || '-'}</td>
-                                <td class="py-3 px-3 text-right space-x-1">
-                                    ${this.isAdmin ? `
-                                        <button type="button" onclick="app.editFuel('${key}', '${f.date || ''}', '${f.vehicle}', '${f.type || 'Дизел'}', '${f.liters}', '${unitPrice || ''}', '${f.cost}', '${f.km || ''}', '${f.driver || ''}')" class="text-amber-400 hover:text-amber-300 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg" title="Измени"><i class="fa-solid fa-pen"></i></button>
-                                        <button type="button" onclick="app.removeRecord('fuel', '${key}')" class="text-red-400 hover:text-red-300 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg" title="Избриши"><i class="fa-solid fa-trash"></i></button>
-                                    ` : '<span class="text-slate-500">-</span>'}
-                                </td>
-                            </tr>
-                        `;
-                    });
+                    this.allFuelData = snapshot.val() || {};
+                    this.renderFuelTable();
+                    this.autoFillAllWaybillGaps(false);
+                    this.onWaybillContextChange();
+                    this.onFuelContextChange();
                 });
 
                 // Service listener
@@ -1625,6 +2036,7 @@
                     this.renderVehiclesTable();
                     this.renderServicesTable();
                     this.updateServiceNotifications();
+                    this.onWaybillContextChange();
                 });
 
                 // Registrations & Other Costs listener
@@ -1679,6 +2091,8 @@
                     }
 
                     this.renderTollsTable();
+                    this.renderFuelTable();
+                    this.onFuelContextChange();
                     document.getElementById('statTotalTolls').innerText = totalTollsSum.toLocaleString() + ' ден.';
 
                     Promise.all([
@@ -2172,7 +2586,8 @@
                             if(t.vehicle === plate) {
                                 if((!sDate || t.date >= sDate) && (!eDate || t.date <= eDate)) {
                                     vTollTotal += Number(t.cost) || 0;
-                                    tRows += `<tr class="border-b border-slate-800/30"><td class="py-1.5 px-1.5">${t.date}</td><td class="py-1.5 px-1.5">${t.route || '-'}</td><td class="py-1.5 px-1.5">${t.waybill || '-'}</td><td class="py-1.5 px-1.5 text-right font-bold">${t.cost} ден.</td></tr>`;
+                                    const dKm = t.drivenKm ? ` (${Number(t.drivenKm).toLocaleString()} км)` : '';
+                                    tRows += `<tr class="border-b border-slate-800/30"><td class="py-1.5 px-1.5">${t.date}</td><td class="py-1.5 px-1.5">${t.route || '-'}${dKm}</td><td class="py-1.5 px-1.5">${t.waybill || '-'}</td><td class="py-1.5 px-1.5 text-right font-bold">${t.cost} ден.</td></tr>`;
                                 }
                             }
                         });
