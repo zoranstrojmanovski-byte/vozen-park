@@ -629,6 +629,10 @@
                     <input type="number" id="bulkStartKm" placeholder="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                 </div>
                 <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Крајна километража (км)</label>
+                    <input type="number" id="bulkEndKm" placeholder="Автоматски или целна км" class="w-full bg-slate-950 border border-pink-500/40 rounded-xl px-3 py-2 text-pink-300 font-semibold text-sm">
+                </div>
+                <div>
                     <label class="block text-xs font-bold text-slate-300 mb-1">Мин. км / ден</label>
                     <input type="number" id="bulkMinKm" value="60" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                 </div>
@@ -640,7 +644,7 @@
                     <label class="block text-xs font-bold text-slate-300 mb-1">Патарина по налог (ден.)</label>
                     <input type="number" step="0.01" id="bulkTollCost" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                 </div>
-                <div class="sm:col-span-2 lg:col-span-3">
+                <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-slate-300 mb-1">Релации (одделени со запирка или нов ред)</label>
                     <textarea id="bulkRoute" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></textarea>
                 </div>
@@ -934,6 +938,7 @@
                 const startInput = document.getElementById('bulkStartDate');
                 const endInput = document.getElementById('bulkEndDate');
                 const startKmInput = document.getElementById('bulkStartKm');
+                const endKmInput = document.getElementById('bulkEndKm');
                 const minInput = document.getElementById('bulkMinKm');
                 const maxInput = document.getElementById('bulkMaxKm');
                 const routeInput = document.getElementById('bulkRoute');
@@ -961,6 +966,7 @@
                     if (tollInput && savedProfile.tollCost !== undefined) tollInput.value = savedProfile.tollCost;
                     if (startKmInput && savedProfile.startKm !== undefined && savedProfile.startKm !== '') startKmInput.value = savedProfile.startKm;
                     else if (startKmInput && vObj.km) startKmInput.value = vObj.km;
+                    if (endKmInput) endKmInput.value = savedProfile.endKm || '';
                     if (statusEl) statusEl.innerHTML = `Вчитани зачувани правила за <b>${plate}</b> (${savedProfile.startDate || '-'} до ${savedProfile.endDate || '-'}, ${savedProfile.minKm || 60}–${savedProfile.maxKm || 140} км/ден).`;
                 } else {
                     if (endInput && !endInput.value) endInput.value = todayStr;
@@ -972,6 +978,7 @@
                     }
                     if (minInput) minInput.value = '60';
                     if (maxInput) maxInput.value = '140';
+                    if (endKmInput) endKmInput.value = '';
                     if (routeInput) routeInput.value = 'Скопје - Куманово, Скопје - Штип, Скопје - Тетово';
                     if (tollInput) tollInput.value = '0';
                     if (startKmInput && vObj.km) startKmInput.value = vObj.km;
@@ -989,6 +996,7 @@
                     startDate: document.getElementById('bulkStartDate')?.value || '',
                     endDate: document.getElementById('bulkEndDate')?.value || '',
                     startKm: document.getElementById('bulkStartKm')?.value?.trim() || '',
+                    endKm: document.getElementById('bulkEndKm')?.value?.trim() || '',
                     minKm: String(Math.max(1, parseInt(document.getElementById('bulkMinKm')?.value, 10) || 60)),
                     maxKm: String(Math.max(1, parseInt(document.getElementById('bulkMaxKm')?.value, 10) || 140)),
                     routes: (document.getElementById('bulkRoute')?.value || '').trim(),
@@ -1018,6 +1026,8 @@
                 const plate = document.getElementById('bulkVehicle')?.value || '';
                 const driver = document.getElementById('bulkDriver')?.value || '';
                 const startKm = parseFloat(document.getElementById('bulkStartKm')?.value);
+                const rawTargetEndKm = document.getElementById('bulkEndKm')?.value?.trim() || '';
+                const targetEndKm = rawTargetEndKm !== '' ? parseFloat(rawTargetEndKm) : null;
                 const startDateStr = document.getElementById('bulkStartDate')?.value || '';
                 const endDateStr = document.getElementById('bulkEndDate')?.value || new Date().toISOString().split('T')[0];
                 const minKm = Math.max(1, parseInt(document.getElementById('bulkMinKm')?.value, 10) || 60);
@@ -1034,6 +1044,10 @@
                 if (!startDateStr || !endDateStr) { alert('Избери почетен и краен датум!'); return null; }
                 if (startDateStr > endDateStr) { alert('Почетниот датум не може да биде после крајниот датум!'); return null; }
                 if (Number.isNaN(startKm) || startKm < 0) { alert('Внеси валидна почетна километража!'); return null; }
+                if (targetEndKm !== null && (Number.isNaN(targetEndKm) || targetEndKm < startKm)) {
+                    alert('Крајната километража мора да биде поголема или еднаква на почетната километража!');
+                    return null;
+                }
 
                 const startDate = new Date(startDateStr + 'T12:00:00');
                 const endDate = new Date(endDateStr + 'T12:00:00');
@@ -1080,7 +1094,23 @@
                     while (milestoneIdx < fuelMilestones.length && fuelMilestones[milestoneIdx].date < wd.date) milestoneIdx++;
                     let dailyKm = Math.floor(Math.random() * (maxKm - minKm + 1)) + minKm;
 
-                    if (milestoneIdx < fuelMilestones.length) {
+                    if (targetEndKm !== null) {
+                        const remainingTotalDays = workingDays.length - idx;
+                        const remainingKm = Math.max(0, Math.round(targetEndKm) - currentKm);
+                        if (remainingTotalDays === 1) {
+                            dailyKm = Math.max(0, remainingKm);
+                        } else if (remainingKm > 0) {
+                            const targetAvg = remainingKm / remainingTotalDays;
+                            const jitter = Math.floor(Math.random() * 21) - 10;
+                            const minAllowed = Math.max(1, Math.min(minKm, Math.floor(targetAvg * 0.6)));
+                            const maxAllowed = Math.max(minAllowed, Math.max(maxKm, Math.ceil(targetAvg * 1.4)));
+                            dailyKm = Math.max(minAllowed, Math.min(maxAllowed, Math.round(targetAvg + jitter)));
+                            const maxSafeToday = remainingKm - (remainingTotalDays - 1);
+                            if (maxSafeToday >= 0) dailyKm = Math.min(dailyKm, maxSafeToday);
+                        } else {
+                            dailyKm = 0;
+                        }
+                    } else if (milestoneIdx < fuelMilestones.length) {
                         const target = fuelMilestones[milestoneIdx];
                         if (target.km > currentKm) {
                             let remainingWorkDays = 0;
@@ -1118,7 +1148,7 @@
                             startKm: String(currentKm),
                             endKm: String(nextKm),
                             drivenKm: String(dailyKm),
-                            endKmSource: 'Авто период'
+                            endKmSource: targetEndKm !== null ? 'Целна крајна км' : 'Авто период'
                         }
                     });
                     currentKm = nextKm;
