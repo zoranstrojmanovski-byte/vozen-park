@@ -124,12 +124,12 @@
                             <div id="analyticsFuelBreakdown" class="text-xs space-y-1 pt-1 border-t border-slate-800/70"></div>
                         </div>
                         <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
-                            <div class="flex justify-between items-center">
-                                <span class="text-xs font-bold text-slate-400">Поминати километри &amp; просек</span>
-                                <span id="analyticsAvgConsumption" class="text-xs text-emerald-400 font-bold">Просек: -</span>
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="text-xs font-bold text-slate-400">Поминати километри &amp; просек по гориво</span>
+                                <span id="analyticsAvgConsumption" class="text-xs text-emerald-400 font-bold text-right">Просек: -</span>
                             </div>
                             <div id="analyticsTotalKm" class="text-xl font-black text-blue-300">0 км</div>
-                            <div id="analyticsKmPerVehicle" class="text-xs space-y-1 pt-1 border-t border-slate-800/70"></div>
+                            <div id="analyticsKmPerVehicle" class="text-xs space-y-1.5 pt-1 border-t border-slate-800/70"></div>
                         </div>
                     </div>
                 </div>
@@ -1427,26 +1427,32 @@
                 const sDate = document.getElementById('repStartDate')?.value || '', eDate = document.getElementById('repEndDate')?.value || '';
                 const periodLabel = (sDate || eDate) ? `${sDate || 'почеток'} до ${eDate || 'денес'}` : 'Сите датуми';
                 const { fuel, service, registrations, tolls } = this.dashCache, inP = d => (!sDate || (d && d >= sDate)) && (!eDate || (d && d <= eDate));
-                const grouped = new Map(); let grandSum = 0; const lines = [`Сара Фешн • Лична Картичка (${periodLabel})`];
+                const grouped = new Map(); let grandSum = 0;
+                const emailLines = ['САРА ФЕШН • ВОЗЕН ПАРК', 'Извештај за трошоци по возило', `Период: ${periodLabel}`, '========================================', ''];
                 checked.forEach(cb => {
                     const plate = cb.dataset.plate || '', vTitle = cb.dataset.vehicleTitle || 'Возило', catType = cb.dataset.categoryType || '', catLabel = cb.dataset.category || 'Ставка', amt = Number(cb.dataset.amount) || 0;
                     grandSum += amt;
-                    if (!grouped.has(vTitle)) { const vO = this.vehiclesMap[plate] || {}; grouped.set(vTitle, { driver: vO.driver || '-', km: vO.km ? `${Number(vO.km).toLocaleString()} км` : '-', sections: [], subtotal: 0 }); }
-                    const entry = grouped.get(vTitle); entry.subtotal += amt; const rows = [];
-                    const mapSrc = { fuel: [fuel, x => `${x.date} • ${x.type} (${x.liters}L)`], service: [service, x => `${x.date} • Сервис`], regs: [registrations, x => `${x.date} • ${x.type}`], tolls: [tolls, x => `${x.date} • ${x.route || '-'}`] }[catType];
-                    if (mapSrc) Object.values(mapSrc[0] || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) rows.push(`<div class="flex justify-between text-xs py-1"><span>${mapSrc[1](x)}</span><b>${Number(x.totalInvoice || x.cost).toLocaleString()} ден.</b></div>`); });
-                    entry.sections.push({ catLabel, amt, rows });
+                    if (!grouped.has(vTitle)) { const vO = this.vehiclesMap[plate] || {}; grouped.set(vTitle, { plate, driver: vO.driver || '-', km: vO.km ? `${Number(vO.km).toLocaleString()} км` : '-', sections: [], subtotal: 0 }); }
+                    const entry = grouped.get(vTitle); entry.subtotal += amt; const rowsHtml = [], textItems = [];
+                    if (catType === 'fuel') Object.values(fuel || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.cost) || 0, desc = `${x.date || '-'} • ${x.type || 'Гориво'} (${x.liters || 0} L)`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    else if (catType === 'service') Object.values(service || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.totalInvoice || x.cost) || 0, parts = Array.isArray(x.items) && x.items.length > 0 ? ` — ${x.items.map(i => `${i.desc} (${i.cost} ден.)`).join(', ')}` : '', desc = `${x.date || '-'} • Сервис${parts}`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    else if (catType === 'regs') Object.values(registrations || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.cost) || 0, desc = `${x.date || '-'} • ${x.type || 'Регистрација'}${x.desc ? ` (${x.desc})` : ''}`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    else if (catType === 'tolls') Object.values(tolls || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.cost) || 0, desc = `${x.date || '-'} • ${x.route || 'Патарина'}${x.waybill ? ` (Налог #${x.waybill})` : ''}`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    entry.sections.push({ catLabel, amt, rowsHtml, textItems });
                 });
                 let cardsHtml = '';
                 grouped.forEach((d, vt) => {
-                    lines.push(`• ${vt}: ${d.subtotal.toLocaleString()} ден.`);
-                    cardsHtml += `<div class="bg-slate-900/75 border border-pink-500/35 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between items-center border-b border-pink-500/25 pb-2"><div><b class="text-white text-sm">${vt}</b><div class="text-xs text-slate-300">Возач: ${d.driver} • Км: ${d.km}</div></div><div class="font-extrabold text-pink-300">${d.subtotal.toLocaleString()} ден.</div></div>${d.sections.map(s => `<div class="bg-slate-950/80 rounded-xl p-2.5"><div class="flex justify-between text-xs font-bold text-pink-200 mb-1"><span>${s.catLabel}</span><span>${s.amt.toLocaleString()} ден.</span></div>${s.rows.join('')}</div>`).join('')}</div>`;
+                    emailLines.push(`ВОЗИЛО: ${vt}`, `Возач: ${d.driver} | Километража: ${d.km}`, '----------------------------------------');
+                    d.sections.forEach(s => { emailLines.push(`  [${s.catLabel}] — ${s.amt.toLocaleString()} ден.`); if (s.textItems.length > 0) emailLines.push(...s.textItems); else emailLines.push('    - Нема евидентирани ставки.'); });
+                    emailLines.push(`  Меѓузбир за возило: ${d.subtotal.toLocaleString()} ден.`, '');
+                    cardsHtml += `<div class="bg-slate-900/75 border border-pink-500/35 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between items-center border-b border-pink-500/25 pb-2"><div><b class="text-white text-sm">${vt}</b><div class="text-xs text-slate-300">Возач: ${d.driver} • Км: ${d.km}</div></div><div class="font-extrabold text-pink-300">${d.subtotal.toLocaleString()} ден.</div></div>${d.sections.map(s => `<div class="bg-slate-950/80 rounded-xl p-2.5"><div class="flex justify-between text-xs font-bold text-pink-200 mb-1"><span>${s.catLabel}</span><span>${s.amt.toLocaleString()} ден.</span></div>${s.rowsHtml.join('') || '<div class="text-xs text-slate-500">Нема записи</div>'}</div>`).join('')}</div>`;
                 });
-                lines.push(`ВКУПНО: ${grandSum.toLocaleString()} ден.`); this.lastShareText = lines.join('\n');
-                document.getElementById('shareVisualCard').innerHTML = `<div class="flex justify-between items-center border-b border-pink-500/35 pb-3"><div><div class="text-[11px] uppercase tracking-widest text-pink-400 font-extrabold">САРА ФЕШН • ВОЗЕН ПАРК</div><div class="text-base font-bold text-white">Лична Картичка / Извод</div></div><span class="text-xs bg-pink-600/25 border border-pink-500/45 text-pink-200 px-3 py-1 rounded-full">${periodLabel}</span></div><div class="space-y-3">${cardsHtml}</div><div class="bg-pink-600/25 border border-pink-500/50 rounded-xl px-4 py-3 flex justify-between items-center"><span class="text-xs font-bold uppercase text-pink-200">Вкупно</span><span class="text-lg font-extrabold text-pink-300">${grandSum.toLocaleString()} ден.</span></div>`;
-                const enc = encodeURIComponent(this.lastShareText);
+                emailLines.push('========================================', `ВКУПЕН ИЗНОС: ${grandSum.toLocaleString()} ден.`, 'Сара Фешн • Возен Парк');
+                this.lastShareText = emailLines.join('\n');
+                document.getElementById('shareVisualCard').innerHTML = `<div class="flex justify-between items-center border-b border-pink-500/35 pb-3"><div><div class="text-[11px] uppercase tracking-widest text-pink-400 font-extrabold">САРА ФЕШН • ВОЗЕН ПАРК</div><div class="text-base font-bold text-white">Извештај по Возило и Категории</div></div><span class="text-xs bg-pink-600/25 border border-pink-500/45 text-pink-200 px-3 py-1 rounded-full">${periodLabel}</span></div><div class="space-y-3">${cardsHtml}</div><div class="bg-pink-600/25 border border-pink-500/50 rounded-xl px-4 py-3 flex justify-between items-center"><span class="text-xs font-bold uppercase text-pink-200">Вкупно</span><span class="text-lg font-extrabold text-pink-300">${grandSum.toLocaleString()} ден.</span></div>`;
+                const enc = encodeURIComponent(this.lastShareText), subj = encodeURIComponent(`Сара Фешн - Возен Парк Извештај (${periodLabel})`);
                 document.getElementById('shareCardActions').classList.remove('hidden');
-                document.getElementById('shareGmailBtn').href = `https://mail.google.com/mail/?view=cm&fs=1&su=${encodeURIComponent('Сара Фешн - Картичка')}&body=${enc}`;
+                document.getElementById('shareGmailBtn').href = `https://mail.google.com/mail/?view=cm&fs=1&su=${subj}&body=${enc}`;
                 document.getElementById('shareViberBtn').href = `viber://forward?text=${enc}`;
                 document.getElementById('shareModal').classList.remove('hidden');
             },
@@ -1471,10 +1477,10 @@
             updateAnalytics() {
                 const sDate = document.getElementById('repStartDate')?.value || '', eDate = document.getElementById('repEndDate')?.value || '', selType = document.getElementById('repFuelType')?.value || 'ALL';
                 const plates = new Set(Array.from(document.querySelectorAll('.analytics-veh-cb:checked')).map(cb => cb.value)), { vehicles, fuel, service } = this.dashCache;
-                let totalL = 0, totalC = 0, allL = 0; const byT = {};
+                let totalL = 0, totalC = 0; const byT = {};
                 Object.values(fuel).forEach(f => {
                     if (!plates.has(f.vehicle) || (sDate && (!f.date || f.date < sDate)) || (eDate && (!f.date || f.date > eDate))) return;
-                    const ft = f.type || 'Дизел', l = parseFloat(f.liters) || 0, c = parseFloat(f.cost) || 0; allL += l;
+                    const ft = f.type || 'Дизел', l = parseFloat(f.liters) || 0, c = parseFloat(f.cost) || 0;
                     if (!byT[ft]) byT[ft] = { liters: 0, cost: 0 }; byT[ft].liters += l; byT[ft].cost += c;
                     if (selType === 'ALL' || ft === selType) { totalL += l; totalC += c; }
                 });
@@ -1483,15 +1489,32 @@
                 document.getElementById('analyticsFuelCost').innerText = Math.round(totalC).toLocaleString() + ' ден.';
                 document.getElementById('analyticsFuelBreakdown').innerHTML = Object.keys(byT).map(t => `<div class="flex justify-between text-slate-300"><span>${t}:</span><span>${Math.round(byT[t].liters).toLocaleString()} L (${Math.round(byT[t].cost).toLocaleString()} ден.)</span></div>`).join('') || '<span class="text-slate-400">Нема податоци.</span>';
 
-                let grandKm = 0; const kmLines = [];
+                let grandKm = 0; const kmLines = [], avgByFuelType = {};
                 Object.values(vehicles).forEach(v => {
                     if (!plates.has(v.plate)) return;
                     const rds = [];
                     [fuel, service].forEach(src => Object.values(src).forEach(x => { if (x.vehicle === v.plate && (!sDate || x.date >= sDate) && (!eDate || x.date <= eDate) && parseFloat(x.km) > 0) rds.push(parseFloat(x.km)); }));
-                    if (rds.length >= 2) { const diff = Math.max(...rds) - Math.min(...rds); grandKm += diff; kmLines.push(`<div class="flex justify-between"><span>${v.model} (${v.plate}):</span><span class="text-blue-300 font-bold">+${diff.toLocaleString()} км</span></div>`); }
+                    if (rds.length < 2) return;
+                    const diff = Math.max(...rds) - Math.min(...rds); if (diff <= 0) return;
+                    grandKm += diff; const litersByTypeForVeh = {};
+                    Object.values(fuel).forEach(f => {
+                        if (f.vehicle === v.plate && (!sDate || f.date >= sDate) && (!eDate || f.date <= eDate)) {
+                            const ft = f.type || 'Дизел'; if (selType !== 'ALL' && ft !== selType) return;
+                            litersByTypeForVeh[ft] = (litersByTypeForVeh[ft] || 0) + (parseFloat(f.liters) || 0);
+                        }
+                    });
+                    const typesPresent = Object.keys(litersByTypeForVeh).filter(t => litersByTypeForVeh[t] > 0);
+                    const vehAvgText = typesPresent.map(t => {
+                        const lForT = litersByTypeForVeh[t];
+                        if (!avgByFuelType[t]) avgByFuelType[t] = { liters: 0, km: 0 };
+                        avgByFuelType[t].liters += lForT; avgByFuelType[t].km += diff;
+                        return `${t}: ${Math.round((lForT / diff) * 1000) / 10} L/100km`;
+                    }).join(' | ');
+                    kmLines.push(`<div class="flex flex-wrap justify-between items-center gap-1"><span><b>${v.model}</b> (${v.plate}): <span class="text-blue-300 font-bold">+${diff.toLocaleString()} км</span></span><span class="text-emerald-400 font-semibold">${vehAvgText || '-'}</span></div>`);
                 });
                 document.getElementById('analyticsTotalKm').innerText = grandKm.toLocaleString() + ' км';
-                document.getElementById('analyticsAvgConsumption').innerText = (grandKm > 0 && allL > 0) ? `Просек: ${Math.round((allL / grandKm) * 1000) / 10} L / 100 км` : 'Просек: -';
+                const avgParts = Object.keys(avgByFuelType).filter(t => avgByFuelType[t].km > 0 && avgByFuelType[t].liters > 0).map(t => `${t}: ${Math.round((avgByFuelType[t].liters / avgByFuelType[t].km) * 1000) / 10} L/100km`);
+                document.getElementById('analyticsAvgConsumption').innerText = avgParts.length > 0 ? avgParts.join(' • ') : 'Просек: -';
                 document.getElementById('analyticsKmPerVehicle').innerHTML = kmLines.join('') || '<span class="text-slate-400">Потребни се барем 2 записи со км.</span>';
             },
 
