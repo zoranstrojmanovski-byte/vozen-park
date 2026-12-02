@@ -420,7 +420,7 @@
                         <i class="fa-solid fa-plus-circle text-pink-600"></i> Патен Налог, Возач, Релација, Километража &amp; Патарина
                     </h2>
                     <button type="button" onclick="app.openBulkWaybillModal()" class="bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/50 text-pink-300 font-bold px-3.5 py-2 rounded-xl text-xs transition">
-                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Масовно Генерирање по Период
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Генератор &amp; Усогласување по Период
                     </button>
                 </div>
                 <input type="hidden" id="editTollKey">
@@ -588,19 +588,26 @@
         </section>
     </main>
 
-    <!-- МОДАЛ ЗА МАСОВНО ГЕНЕРИРАЊЕ ПАТНИ НАЛОЗИ -->
+    <!-- МОДАЛ ЗА МАСОВНО ГЕНЕРИРАЊЕ И УСОГЛАСУВАЊЕ ПАТНИ НАЛОЗИ -->
     <div id="bulkWaybillModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
-        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 shadow-2xl my-auto">
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl max-w-5xl w-full p-5 sm:p-6 space-y-4 shadow-2xl my-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 class="text-lg font-black text-white flex items-center gap-2">
-                    <i class="fa-solid fa-wand-magic-sparkles text-pink-500"></i> Генератор на Патни Налози по Возило &amp; Период
+                    <i class="fa-solid fa-wand-magic-sparkles text-pink-500"></i> Генератор &amp; Усогласување на Патни Налози по Возило &amp; Период
                 </h3>
                 <button type="button" onclick="app.closeBulkWaybillModal()" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <p id="bulkProfileStatus" class="text-xs text-pink-300 bg-pink-950/30 border border-pink-500/25 rounded-xl px-3.5 py-2.5">
                 Избери возило за да вчиташ зачувани правила или внеси нови и зачувај ги.
             </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Режим на работа *</label>
+                    <select id="bulkMode" onchange="app.onBulkModeChange()" class="w-full bg-slate-950 border border-pink-500/50 rounded-xl px-3 py-2 text-pink-200 font-bold text-sm">
+                        <option value="reconcile">Дотерај постоечки + дополни празнини</option>
+                        <option value="create_only">Само нови налози во празни денови</option>
+                    </select>
+                </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-300 mb-1">Возило *</label>
                     <select id="bulkVehicle" onchange="app.onBulkVehicleSelected()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
@@ -615,7 +622,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-300 mb-1">Почетен датум *</label>
-                    <input type="date" id="bulkStartDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                    <input type="date" id="bulkStartDate" onchange="app.onBulkPeriodChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-300 mb-1">Краен датум *</label>
@@ -641,12 +648,12 @@
                     <input type="number" id="bulkMaxKm" value="140" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Патарина по налог (ден.)</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Патарина по нов налог (ден.)</label>
                     <input type="number" step="0.01" id="bulkTollCost" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                 </div>
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Релации (одделени со запирка или нов ред)</label>
-                    <textarea id="bulkRoute" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></textarea>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Релации (со запирка или нов ред)</label>
+                    <input type="text" id="bulkRoute" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                 </div>
             </div>
             <div class="flex flex-wrap gap-4 text-xs text-slate-300">
@@ -655,24 +662,30 @@
                     <span>Прескокни викенди и државни празници</span>
                 </label>
                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="bulkSkipExistingDates" checked class="w-4 h-4 accent-pink-600 rounded">
-                    <span>Прескокни датуми што веќе имаат налог</span>
+                    <input type="checkbox" id="bulkFillMissingDays" checked class="w-4 h-4 accent-pink-600 rounded">
+                    <span>Пополни работни денови што немаат патен налог</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="bulkPreserveAnchoredKm" checked class="w-4 h-4 accent-pink-600 rounded">
+                    <span>Задржи веќе внесени валидни км на постоечки налози</span>
                 </label>
                 <label class="inline-flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" id="bulkAlignFuel" checked class="w-4 h-4 accent-pink-600 rounded">
-                    <span>Усогласи километража со точења на гориво</span>
+                    <span>Усогласи со точења на гориво</span>
                 </label>
             </div>
             <div id="bulkPreviewContainer" class="hidden space-y-2">
                 <div id="bulkPreviewSummary" class="text-xs font-bold text-emerald-400"></div>
-                <div class="max-h-52 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl">
+                <div class="max-h-60 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl">
                     <table class="w-full text-left text-xs">
                         <thead>
                             <tr class="border-b border-slate-800 text-slate-400">
+                                <th class="py-2 px-2">Статус</th>
                                 <th class="py-2 px-2">Налог</th>
                                 <th class="py-2 px-2">Датум</th>
                                 <th class="py-2 px-2">Ден</th>
                                 <th class="py-2 px-2">Релација</th>
+                                <th class="py-2 px-2">Патарина</th>
                                 <th class="py-2 px-2">Почетна</th>
                                 <th class="py-2 px-2">Крајна</th>
                                 <th class="py-2 px-2">Поминати</th>
@@ -691,7 +704,7 @@
                         Преглед Пред Зачувување
                     </button>
                     <button type="button" onclick="app.saveBulkWaybills()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-xs transition">
-                        Генерирај и Зачувај
+                        Примени и Зачувај
                     </button>
                 </div>
             </div>
@@ -915,10 +928,52 @@
                 const tVeh = document.getElementById('tVehicle');
                 if (bulkVeh && !bulkVeh.value && tVeh?.value) bulkVeh.value = tVeh.value;
                 this.onBulkVehicleSelected();
+                this.onBulkModeChange();
             },
 
             closeBulkWaybillModal() {
                 document.getElementById('bulkWaybillModal').classList.add('hidden');
+            },
+
+            onBulkModeChange() {
+                const mode = document.getElementById('bulkMode')?.value || 'reconcile';
+                const fillMissingCb = document.getElementById('bulkFillMissingDays');
+                if (mode === 'create_only' && fillMissingCb) {
+                    fillMissingCb.checked = true;
+                }
+            },
+
+            getLatestKmBeforeDate(plate, beforeDateStr) {
+                if (!plate || !beforeDateStr) return null;
+                let best = null;
+                const consider = (kmVal, dateVal) => {
+                    const num = parseFloat(kmVal);
+                    if (Number.isNaN(num) || num <= 0 || !dateVal || dateVal >= beforeDateStr) return;
+                    if (!best || dateVal > best.date || (dateVal === best.date && num > best.km)) {
+                        best = { km: Math.round(num), date: dateVal };
+                    }
+                };
+                Object.values(this.allTollsData || {}).forEach(t => {
+                    if (t.vehicle === plate) consider(t.endKm || t.startKm, t.date);
+                });
+                Object.values(this.allFuelData || {}).forEach(f => {
+                    if (f.vehicle === plate) consider(f.km, f.date);
+                });
+                Object.values(this.allServicesData || {}).forEach(s => {
+                    if (s.vehicle === plate) consider(s.km, s.date);
+                });
+                return best;
+            },
+
+            onBulkPeriodChange() {
+                const plate = document.getElementById('bulkVehicle')?.value || '';
+                const startDateStr = document.getElementById('bulkStartDate')?.value || '';
+                const startKmInput = document.getElementById('bulkStartKm');
+                if (!plate || !startDateStr || !startKmInput) return;
+                const prior = this.getLatestKmBeforeDate(plate, startDateStr);
+                if (prior && prior.km > 0) {
+                    startKmInput.value = String(prior.km);
+                }
             },
 
             setBulkPeriodYears(years) {
@@ -930,6 +985,7 @@
                 d.setFullYear(d.getFullYear() - (Number(years) || 1));
                 d.setDate(d.getDate() + 1);
                 if (startInput) startInput.value = this.formatIsoDate(d);
+                this.onBulkPeriodChange();
             },
 
             onBulkVehicleSelected() {
@@ -984,6 +1040,7 @@
                     if (startKmInput && vObj.km) startKmInput.value = vObj.km;
                     if (statusEl) statusEl.innerHTML = `Почетни правила за <b>${plate}</b> — прилагоди период, километри и релации по желба.`;
                 }
+                this.onBulkPeriodChange();
             },
 
             saveVehicleWaybillProfile(showAlert = true) {
@@ -1022,10 +1079,17 @@
                 return `${seedObj.prefix}${padded}`;
             },
 
+            hasValidExistingKm(t) {
+                const s = parseFloat(t?.startKm);
+                const e = parseFloat(t?.endKm);
+                return !Number.isNaN(s) && !Number.isNaN(e) && s > 0 && e >= s;
+            },
+
             buildBulkWaybillsList() {
+                const mode = document.getElementById('bulkMode')?.value || 'reconcile';
                 const plate = document.getElementById('bulkVehicle')?.value || '';
-                const driver = document.getElementById('bulkDriver')?.value || '';
-                const startKm = parseFloat(document.getElementById('bulkStartKm')?.value);
+                const defaultDriver = document.getElementById('bulkDriver')?.value || '';
+                const rawStartKm = document.getElementById('bulkStartKm')?.value?.trim() || '';
                 const rawTargetEndKm = document.getElementById('bulkEndKm')?.value?.trim() || '';
                 const targetEndKm = rawTargetEndKm !== '' ? parseFloat(rawTargetEndKm) : null;
                 const startDateStr = document.getElementById('bulkStartDate')?.value || '';
@@ -1037,13 +1101,21 @@
                 const seedStr = document.getElementById('bulkStartNumber')?.value || '1';
                 const tollCost = String(Math.max(0, parseFloat(document.getElementById('bulkTollCost')?.value) || 0));
                 const skipHolidays = document.getElementById('bulkSkipHolidays')?.checked ?? true;
-                const skipExisting = document.getElementById('bulkSkipExistingDates')?.checked ?? true;
+                const fillMissingDays = mode === 'create_only' ? true : (document.getElementById('bulkFillMissingDays')?.checked ?? true);
+                const preserveAnchoredKm = mode === 'create_only' ? true : (document.getElementById('bulkPreserveAnchoredKm')?.checked ?? true);
                 const alignFuel = document.getElementById('bulkAlignFuel')?.checked ?? true;
 
                 if (!plate) { alert('Избери возило!'); return null; }
                 if (!startDateStr || !endDateStr) { alert('Избери почетен и краен датум!'); return null; }
                 if (startDateStr > endDateStr) { alert('Почетниот датум не може да биде после крајниот датум!'); return null; }
-                if (Number.isNaN(startKm) || startKm < 0) { alert('Внеси валидна почетна километража!'); return null; }
+
+                let startKm = parseFloat(rawStartKm);
+                if (Number.isNaN(startKm) || startKm < 0) {
+                    const prior = this.getLatestKmBeforeDate(plate, startDateStr);
+                    if (prior && prior.km > 0) startKm = prior.km;
+                    else { alert('Внеси валидна почетна километража!'); return null; }
+                }
+
                 if (targetEndKm !== null && (Number.isNaN(targetEndKm) || targetEndKm < startKm)) {
                     alert('Крајната километража мора да биде поголема или еднаква на почетната километража!');
                     return null;
@@ -1053,12 +1125,13 @@
                 const endDate = new Date(endDateStr + 'T12:00:00');
                 const holidaySet = skipHolidays ? this.getMacedonianHolidaysSet(startDate.getFullYear(), endDate.getFullYear()) : new Set();
 
-                const existingDates = new Set();
-                if (skipExisting) {
-                    Object.values(this.allTollsData || {}).forEach(t => {
-                        if (t.vehicle === plate && t.date) existingDates.add(t.date);
-                    });
-                }
+                const existingByDate = {};
+                Object.entries(this.allTollsData || {}).forEach(([key, t]) => {
+                    if (t.vehicle === plate && t.date && t.date >= startDateStr && t.date <= endDateStr) {
+                        if (!existingByDate[t.date]) existingByDate[t.date] = [];
+                        existingByDate[t.date].push({ key, ...t });
+                    }
+                });
 
                 const workingDays = [];
                 const dayNames = ['Нед', 'Пон', 'Вто', 'Сре', 'Чет', 'Пет', 'Саб'];
@@ -1066,14 +1139,42 @@
                 while (cursor <= endDate) {
                     const dow = cursor.getDay();
                     const iso = this.formatIsoDate(cursor);
-                    if (dow !== 0 && dow !== 6 && !(skipHolidays && holidaySet.has(iso)) && !existingDates.has(iso)) {
+                    if (dow !== 0 && dow !== 6 && !(skipHolidays && holidaySet.has(iso))) {
                         workingDays.push({ date: iso, dayName: dayNames[dow] });
                     }
                     cursor.setDate(cursor.getDate() + 1);
                 }
 
-                if (workingDays.length === 0) {
-                    alert('Нема слободни работни денови во избраниот период.');
+                const timeline = [];
+                workingDays.forEach(wd => {
+                    const existingList = existingByDate[wd.date] || [];
+                    if (existingList.length > 0) {
+                        existingList.sort((a, b) => String(a.waybill || '').localeCompare(String(b.waybill || '')));
+                        existingList.forEach(ex => {
+                            const hasValid = preserveAnchoredKm && this.hasValidExistingKm(ex);
+                            timeline.push({
+                                isExisting: true,
+                                key: ex.key,
+                                date: wd.date,
+                                dayName: wd.dayName,
+                                existingRecord: ex,
+                                hasValidExistingKm: hasValid
+                            });
+                        });
+                    } else if (fillMissingDays) {
+                        timeline.push({
+                            isExisting: false,
+                            key: null,
+                            date: wd.date,
+                            dayName: wd.dayName,
+                            existingRecord: null,
+                            hasValidExistingKm: false
+                        });
+                    }
+                });
+
+                if (timeline.length === 0) {
+                    alert('Нема записи за обработка во избраниот период.');
                     return null;
                 }
 
@@ -1088,40 +1189,41 @@
                 const seed = this.parseWaybillSeed(seedStr);
                 const generated = [];
                 let currentKm = Math.round(startKm);
+                let newSeedIdx = 0;
                 let milestoneIdx = 0;
 
-                workingDays.forEach((wd, idx) => {
-                    while (milestoneIdx < fuelMilestones.length && fuelMilestones[milestoneIdx].date < wd.date) milestoneIdx++;
+                const pickDailyKm = (idx, startVal) => {
+                    while (milestoneIdx < fuelMilestones.length && fuelMilestones[milestoneIdx].date < timeline[idx].date) milestoneIdx++;
                     let dailyKm = Math.floor(Math.random() * (maxKm - minKm + 1)) + minKm;
 
                     if (targetEndKm !== null) {
-                        const remainingTotalDays = workingDays.length - idx;
-                        const remainingKm = Math.max(0, Math.round(targetEndKm) - currentKm);
-                        if (remainingTotalDays === 1) {
+                        const remainingTotalItems = timeline.length - idx;
+                        const remainingKm = Math.max(0, Math.round(targetEndKm) - startVal);
+                        if (remainingTotalItems === 1) {
                             dailyKm = Math.max(0, remainingKm);
                         } else if (remainingKm > 0) {
-                            const targetAvg = remainingKm / remainingTotalDays;
+                            const targetAvg = remainingKm / remainingTotalItems;
                             const jitter = Math.floor(Math.random() * 21) - 10;
                             const minAllowed = Math.max(1, Math.min(minKm, Math.floor(targetAvg * 0.6)));
                             const maxAllowed = Math.max(minAllowed, Math.max(maxKm, Math.ceil(targetAvg * 1.4)));
                             dailyKm = Math.max(minAllowed, Math.min(maxAllowed, Math.round(targetAvg + jitter)));
-                            const maxSafeToday = remainingKm - (remainingTotalDays - 1);
+                            const maxSafeToday = remainingKm - (remainingTotalItems - 1);
                             if (maxSafeToday >= 0) dailyKm = Math.min(dailyKm, maxSafeToday);
                         } else {
                             dailyKm = 0;
                         }
                     } else if (milestoneIdx < fuelMilestones.length) {
                         const target = fuelMilestones[milestoneIdx];
-                        if (target.km > currentKm) {
-                            let remainingWorkDays = 0;
-                            for (let j = idx; j < workingDays.length; j++) {
-                                if (workingDays[j].date <= target.date) remainingWorkDays++;
+                        if (target.km > startVal) {
+                            let remainingItems = 0;
+                            for (let j = idx; j < timeline.length; j++) {
+                                if (timeline[j].date <= target.date) remainingItems++;
                                 else break;
                             }
-                            if (remainingWorkDays > 0) {
-                                const neededAvg = (target.km - currentKm) / remainingWorkDays;
+                            if (remainingItems > 0) {
+                                const neededAvg = (target.km - startVal) / remainingItems;
                                 if (neededAvg >= minKm && neededAvg <= maxKm) {
-                                    if (remainingWorkDays === 1) dailyKm = Math.max(minKm, Math.min(maxKm, target.km - currentKm));
+                                    if (remainingItems === 1) dailyKm = Math.max(minKm, Math.min(maxKm, target.km - startVal));
                                     else {
                                         const jitter = Math.floor(Math.random() * 21) - 10;
                                         dailyKm = Math.max(minKm, Math.min(maxKm, Math.round(neededAvg + jitter)));
@@ -1130,28 +1232,102 @@
                             }
                         }
                     }
+                    return dailyKm;
+                };
 
-                    const baseRoute = routeList[idx % routeList.length];
-                    const cycleNum = Math.floor(idx / routeList.length);
-                    const chosenRoute = (routeList.length > 1 && cycleNum % 2 === 1) ? `${baseRoute} (повратна)` : baseRoute;
-                    const nextKm = currentKm + dailyKm;
-
-                    generated.push({
-                        dayName: wd.dayName,
-                        payload: {
-                            vehicle: plate,
-                            driver,
-                            waybill: this.formatWaybillSeed(seed, idx),
-                            route: chosenRoute,
-                            cost: tollCost,
-                            date: wd.date,
-                            startKm: String(currentKm),
-                            endKm: String(nextKm),
-                            drivenKm: String(dailyKm),
-                            endKmSource: targetEndKm !== null ? 'Целна крајна км' : 'Авто период'
+                timeline.forEach((slot, idx) => {
+                    if (slot.isExisting) {
+                        const ex = slot.existingRecord;
+                        if (mode === 'create_only') {
+                            const exS = parseFloat(ex.startKm) || currentKm;
+                            const exE = parseFloat(ex.endKm) || exS;
+                            const exD = Math.max(0, exE - exS);
+                            generated.push({
+                                action: 'existing_fixed',
+                                statusLabel: 'Постоечки (фиксен)',
+                                key: slot.key,
+                                dayName: slot.dayName,
+                                payload: { ...ex, startKm: ex.startKm || String(currentKm), endKm: ex.endKm || String(currentKm), drivenKm: String(exD) }
+                            });
+                            if (exE > 0) currentKm = Math.round(exE);
+                            return;
                         }
-                    });
-                    currentKm = nextKm;
+
+                        if (slot.hasValidExistingKm) {
+                            const exS = Math.round(parseFloat(ex.startKm));
+                            const exE = Math.round(parseFloat(ex.endKm));
+                            const exD = Math.max(0, exE - exS);
+                            const unchanged = String(ex.startKm || '') === String(exS) && String(ex.endKm || '') === String(exE) && String(ex.drivenKm || '') === String(exD);
+                            generated.push({
+                                action: unchanged ? 'existing_fixed' : 'existing_updated',
+                                statusLabel: unchanged ? 'Постоечки (фиксен)' : 'Постоечки (дотеран)',
+                                key: slot.key,
+                                dayName: slot.dayName,
+                                payload: {
+                                    ...ex,
+                                    startKm: String(exS),
+                                    endKm: String(exE),
+                                    drivenKm: String(exD),
+                                    endKmSource: ex.endKmSource || 'Фиксен налог'
+                                }
+                            });
+                            currentKm = exE;
+                        } else {
+                            const sVal = currentKm;
+                            const dailyKm = pickDailyKm(idx, sVal);
+                            const eVal = sVal + dailyKm;
+                            const baseRoute = routeList[idx % routeList.length];
+                            const cycleNum = Math.floor(idx / routeList.length);
+                            const fallbackRoute = (routeList.length > 1 && cycleNum % 2 === 1) ? `${baseRoute} (повратна)` : baseRoute;
+
+                            generated.push({
+                                action: 'existing_updated',
+                                statusLabel: 'Постоечки (дотеран)',
+                                key: slot.key,
+                                dayName: slot.dayName,
+                                payload: {
+                                    ...ex,
+                                    driver: ex.driver || defaultDriver,
+                                    route: (ex.route && ex.route.trim()) ? ex.route.trim() : fallbackRoute,
+                                    cost: (ex.cost !== undefined && ex.cost !== null && String(ex.cost).trim() !== '') ? String(ex.cost) : tollCost,
+                                    startKm: String(sVal),
+                                    endKm: String(eVal),
+                                    drivenKm: String(dailyKm),
+                                    endKmSource: targetEndKm !== null ? 'Дотеран до цел' : 'Дотеран налог'
+                                }
+                            });
+                            currentKm = eVal;
+                        }
+                    } else {
+                        const sVal = currentKm;
+                        const dailyKm = pickDailyKm(idx, sVal);
+                        const eVal = sVal + dailyKm;
+                        const baseRoute = routeList[newSeedIdx % routeList.length];
+                        const cycleNum = Math.floor(newSeedIdx / routeList.length);
+                        const chosenRoute = (routeList.length > 1 && cycleNum % 2 === 1) ? `${baseRoute} (повратна)` : baseRoute;
+                        const waybillNum = this.formatWaybillSeed(seed, newSeedIdx);
+                        newSeedIdx++;
+
+                        generated.push({
+                            action: 'new_created',
+                            statusLabel: 'Нов налог',
+                            key: null,
+                            dayName: slot.dayName,
+                            payload: {
+                                vehicle: plate,
+                                driver: defaultDriver,
+                                waybill: waybillNum,
+                                route: chosenRoute,
+                                cost: tollCost,
+                                date: slot.date,
+                                startKm: String(sVal),
+                                endKm: String(eVal),
+                                drivenKm: String(dailyKm),
+                                endKmSource: targetEndKm !== null ? 'Целна крајна км' : 'Авто период'
+                            }
+                        });
+                        currentKm = eVal;
+                    }
                 });
 
                 return generated;
@@ -1164,20 +1340,29 @@
                 const first = list[0].payload;
                 const last = list[list.length - 1].payload;
                 const totalKm = Number(last.endKm) - Number(first.startKm);
+                const fixedCount = list.filter(x => x.action === 'existing_fixed').length;
+                const updatedCount = list.filter(x => x.action === 'existing_updated').length;
+                const newCount = list.filter(x => x.action === 'new_created').length;
 
                 document.getElementById('bulkPreviewSummary').innerText =
-                    `Работни денови: ${list.length} | Почетна: ${Number(first.startKm).toLocaleString()} км → Крајна: ${Number(last.endKm).toLocaleString()} км (+${totalKm.toLocaleString()} км)`;
+                    `Ставки: ${list.length} (Фиксни: ${fixedCount} | Дотерани: ${updatedCount} | Нови: ${newCount}) | Почетна: ${Number(first.startKm).toLocaleString()} км → Крајна: ${Number(last.endKm).toLocaleString()} км (+${totalKm.toLocaleString()} км)`;
 
                 document.getElementById('bulkPreviewBody').innerHTML = list.map(item => {
                     const p = item.payload;
+                    let badgeClass = 'bg-pink-950/70 text-pink-300 border-pink-500/40';
+                    if (item.action === 'existing_fixed') badgeClass = 'bg-blue-950/70 text-blue-300 border-blue-500/40';
+                    else if (item.action === 'existing_updated') badgeClass = 'bg-emerald-950/70 text-emerald-300 border-emerald-500/40';
+                    const tollNum = Number(p.cost || 0);
                     return `<tr class="border-b border-slate-800/40">
-                        <td class="py-1.5 px-2 font-bold text-pink-300">${p.waybill}</td>
+                        <td class="py-1.5 px-2"><span class="border px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${item.statusLabel}</span></td>
+                        <td class="py-1.5 px-2 font-bold text-white">${p.waybill || '-'}</td>
                         <td class="py-1.5 px-2 text-slate-200">${p.date}</td>
                         <td class="py-1.5 px-2 text-slate-400">${item.dayName}</td>
-                        <td class="py-1.5 px-2 text-slate-200">${p.route}</td>
-                        <td class="py-1.5 px-2 text-slate-300">${Number(p.startKm).toLocaleString()} км</td>
-                        <td class="py-1.5 px-2 text-slate-300">${Number(p.endKm).toLocaleString()} км</td>
-                        <td class="py-1.5 px-2 text-emerald-400 font-bold">+${Number(p.drivenKm).toLocaleString()} км</td>
+                        <td class="py-1.5 px-2 text-slate-200">${p.route || '-'}</td>
+                        <td class="py-1.5 px-2 text-amber-300 font-semibold">${tollNum > 0 ? tollNum.toLocaleString() + ' д.' : '0'}</td>
+                        <td class="py-1.5 px-2 text-slate-300">${Number(p.startKm || 0).toLocaleString()} км</td>
+                        <td class="py-1.5 px-2 text-slate-300">${Number(p.endKm || 0).toLocaleString()} км</td>
+                        <td class="py-1.5 px-2 text-emerald-400 font-bold">+${Number(p.drivenKm || 0).toLocaleString()} км</td>
                     </tr>`;
                 }).join('');
                 document.getElementById('bulkPreviewContainer').classList.remove('hidden');
@@ -1188,17 +1373,23 @@
                 if (!list || list.length === 0) return;
                 const first = list[0].payload;
                 const last = list[list.length - 1].payload;
-                if (!confirm(`Дали сакаш да генерираш и зачуваш ${list.length} патни налози за ${first.vehicle}?`)) return;
+                const updatedCount = list.filter(x => x.action === 'existing_updated').length;
+                const newCount = list.filter(x => x.action === 'new_created').length;
+                if (!confirm(`Дали сакаш да зачуваш промени за ${first.vehicle} (Дотерани: ${updatedCount}, Нови: ${newCount})?`)) return;
                 this.saveVehicleWaybillProfile(false);
                 const updates = {};
                 list.forEach(item => {
-                    const newKey = db.ref('tolls').push().key;
-                    updates[`tolls/${newKey}`] = item.payload;
+                    if (item.action === 'new_created') {
+                        const newKey = db.ref('tolls').push().key;
+                        updates[`tolls/${newKey}`] = item.payload;
+                    } else if (item.action === 'existing_updated' && item.key) {
+                        updates[`tolls/${item.key}`] = item.payload;
+                    }
                 });
                 db.ref().update(updates).then(() => {
                     this.syncVehicleKmIfHigher(last.vehicle, last.endKm);
                     this.closeBulkWaybillModal();
-                    alert(`Успешно се зачувани ${list.length} патни налози!`);
+                    alert(`Успешно се зачувани промените (Дотерани: ${updatedCount}, Нови: ${newCount})!`);
                 });
             },
 
