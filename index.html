@@ -682,7 +682,6 @@
             dashCache: { vehicles: {}, fuel: {}, service: {}, registrations: {}, tolls: {} },
             lastShareText: '',
 
-            // Познати растојанија за градови и релации во земјава (можеш да дополнуваш по потреба)
             cityKmMap: {
                 'скопје': 0,
                 'куманово': 42,
@@ -723,7 +722,6 @@
                 const norm = this.normalizeText(raw);
                 if (this.customRouteKmMap[norm]) return this.customRouteKmMap[norm];
 
-                // Ако корисникот во профилот на возилото запишал релации со бројки, на пр. "Скопје - Штип = 170"
                 const profileRoutes = this.waybillProfilesData?.[this.sanitizeProfileKey(plate)]?.routes || '';
                 const pParts = this.parseRoutesList(profileRoutes);
                 for (const part of pParts) {
@@ -731,7 +729,6 @@
                     if (m && this.normalizeText(m[1]) === norm) return Math.round(parseFloat(m[2]));
                 }
 
-                // Пресметка по сегменти на градови во релацијата
                 const tokens = norm.split(' ').filter(Boolean);
                 const stops = [];
                 for (let i = 0; i < tokens.length; i++) {
@@ -1451,6 +1448,30 @@
                 this.renderTollsTable();
             },
 
+            getComputedKmRangeForRow(plate, t, dKm, fallbackStartKm = 0) {
+                let sVal = parseFloat(t.startKm);
+                let eVal = parseFloat(t.endKm);
+                if (Number.isNaN(sVal) || sVal <= 0) {
+                    if (fallbackStartKm > 0) sVal = fallbackStartKm;
+                    else {
+                        const latest = this.getLatestKnownKmForVehicle(plate, t.date || '');
+                        sVal = (latest && latest.km > 0) ? latest.km : 0;
+                    }
+                }
+                if (Number.isNaN(eVal) || eVal <= 0) {
+                    if (sVal > 0 && dKm > 0) eVal = sVal + dKm;
+                    else {
+                        const fuelMatch = this.findNextFuelAfterOrOn(plate, t.date || '', sVal);
+                        if (fuelMatch && fuelMatch.km > 0) eVal = fuelMatch.km;
+                    }
+                }
+                const dispStart = sVal > 0 ? Math.round(sVal) : null;
+                const dispEnd = eVal > 0 ? Math.round(eVal) : null;
+                const nextChainStart = dispEnd || (dispStart && dKm > 0 ? dispStart + dKm : dispStart) || fallbackStartKm;
+                const rangeText = (dispStart && dispEnd) ? `${dispStart.toLocaleString()} → ${dispEnd.toLocaleString()}` : (dispStart ? `${dispStart.toLocaleString()} → -` : '-');
+                return { rangeText, nextChainStart };
+            },
+
             renderTollsTable() {
                 const data = this.allTollsData || {}, container = document.getElementById('tollsVehicleCardsContainer'), summaryEl = document.getElementById('tollFilterSummary');
                 if (!container) return;
@@ -1477,9 +1498,23 @@
                 if (!this.hasInitializedWaybillCards) { this.hasInitializedWaybillCards = true; if (groupsArr.length === 1) this.expandedWaybillCards.add(groupsArr[0].plate); }
 
                 container.innerHTML = groupsArr.map(grp => {
+                    const chronoEntries = [...grp.entries].sort((a, b) => (a.t.date || '').localeCompare(b.t.date || '') || String(a.t.waybill || '').localeCompare(String(b.t.waybill || '')));
+                    let chainCursor = parseFloat(this.vehiclesMap[grp.plate]?.km) || 0;
+                    const firstDated = chronoEntries.find(e => e.t.date)?.t.date;
+                    if (firstDated) {
+                        const prior = this.getLatestKmBeforeDate(grp.plate, firstDated);
+                        if (prior && prior.km > 0) chainCursor = prior.km;
+                    }
+                    const rangeByKey = {};
+                    chronoEntries.forEach(item => {
+                        const res = this.getComputedKmRangeForRow(grp.plate, item.t, item.dKm, chainCursor);
+                        rangeByKey[item.key] = res.rangeText;
+                        if (res.nextChainStart > 0) chainCursor = res.nextChainStart;
+                    });
+
                     grp.entries.sort((a, b) => (b.t.date || '').localeCompare(a.t.date || ''));
                     const isExpanded = this.expandedWaybillCards.has(grp.plate) || groupsArr.length === 1;
-                    const rowsHtml = grp.entries.map(({ key, t, dKm }) => `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">${t.date || '-'}</td><td class="py-2.5 px-3">${t.driver || '-'}</td><td class="py-2.5 px-3 text-pink-300 font-bold whitespace-nowrap">${t.waybill || '-'}</td><td class="py-2.5 px-3">${t.route || '-'}</td><td class="py-2.5 px-3 text-xs whitespace-nowrap">${(t.startKm || t.endKm) ? `${t.startKm || '-'} → ${t.endKm || '-'}` : '-'}</td><td class="py-2.5 px-3 text-emerald-400 font-semibold whitespace-nowrap">${dKm > 0 ? dKm.toLocaleString() + ' км' : '-'}</td><td class="py-2.5 px-3 text-pink-400 font-bold whitespace-nowrap">${Number(t.cost || 0).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap"><button type="button" onclick="app.openWaybillPrintModal('${key}')" class="text-pink-300 bg-pink-950/40 border border-pink-500/40 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-print"></i></button><button type="button" onclick="app.editToll('${key}', '${t.date || ''}', '${t.vehicle}', '${t.driver || ''}', '${t.waybill || ''}', '${t.route || ''}', '${t.cost}', '${t.startKm || ''}', '${t.endKm || ''}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('tolls', '${key}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+                    const rowsHtml = grp.entries.map(({ key, t, dKm }) => `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">${t.date || '-'}</td><td class="py-2.5 px-3">${t.driver || '-'}</td><td class="py-2.5 px-3 text-pink-300 font-bold whitespace-nowrap">${t.waybill || '-'}</td><td class="py-2.5 px-3">${t.route || '-'}</td><td class="py-2.5 px-3 text-xs text-slate-200 whitespace-nowrap">${rangeByKey[key] || '-'}</td><td class="py-2.5 px-3 text-emerald-400 font-semibold whitespace-nowrap">${dKm > 0 ? dKm.toLocaleString() + ' км' : '-'}</td><td class="py-2.5 px-3 text-pink-400 font-bold whitespace-nowrap">${Number(t.cost || 0).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap"><button type="button" onclick="app.openWaybillPrintModal('${key}')" class="text-pink-300 bg-pink-950/40 border border-pink-500/40 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-print"></i></button><button type="button" onclick="app.editToll('${key}', '${t.date || ''}', '${t.vehicle}', '${t.driver || ''}', '${t.waybill || ''}', '${t.route || ''}', '${t.cost}', '${t.startKm || ''}', '${t.endKm || ''}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('tolls', '${key}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
 
                     return `<div data-waybill-card-key="${grp.plate}" class="bg-slate-900 border border-slate-800 hover:border-pink-500/40 rounded-2xl p-4 sm:p-5 space-y-3 transition">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1497,7 +1532,7 @@
                             </div>
                         </div>
                         <div class="${isExpanded ? '' : 'hidden'} pt-2 border-t border-slate-800 overflow-x-auto">
-                            <table class="w-full text-left text-sm"><thead><tr class="border-b border-slate-800 text-xs uppercase text-slate-400"><th class="py-2 px-3">Датум</th><th class="py-2 px-3">Возач</th><th class="py-2 px-3">Налог бр.</th><th class="py-2 px-3">Релација</th><th class="py-2 px-3">Почетна → Крајна км</th><th class="py-2 px-3">Поминати</th><th class="py-2 px-3">Патарина</th><th class="py-2 px-3 text-right">Акции</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+                            <table class="w-full text-left text-sm"><thead><tr class="border-b border-slate-800 text-xs uppercase text-slate-400"><th class="py-2 px-3">Датум</th><th class="py-2 px-3">Возач</th><th class="py-2 px-3">Налог бр.</th><th class="py-2 px-3">Релација</th><th class="py-2 px-3">Почетна - крајна км</th><th class="py-2 px-3">Поминати</th><th class="py-2 px-3">Патарина</th><th class="py-2 px-3 text-right">Акции</th></tr></thead><tbody>${rowsHtml}</tbody></table>
                         </div>
                     </div>`;
                 }).join('');
