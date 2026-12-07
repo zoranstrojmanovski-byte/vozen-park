@@ -706,7 +706,8 @@
             projectId: "sara-fashion-vozen-park",
             storageBucket: "sara-fashion-vozen-park.firebasestorage.app",
             messagingSenderId: "422190359412",
-            appId: "1:422190359412:web:6b1e2db2833237bc204221"
+            appId: "1:422190359412:web:6b1e2db2833237bc204221",
+            measurementId: "G-HQTZJQST25"
         };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const auth = firebase.auth();
@@ -824,7 +825,7 @@
                     if (btn) btn.disabled = true;
                     await auth.signInWithEmailAndPassword(email, password);
                 } catch (e) {
-                    if (errEl) { errEl.textContent = 'Погрешна е-пошта или лозинка.'; errEl.classList.remove('hidden'); }
+                    if (errEl) { errEl.textContent = (e.code ? e.code + ': ' : '') + (e.message || 'Погрешна е-пошта или лозинка.'); errEl.classList.remove('hidden'); }
                 } finally {
                     if (btn) btn.disabled = false;
                 }
