@@ -699,7 +699,15 @@
     </div>
 
     <script>
-        const firebaseConfig = { databaseURL: "https://sara-fashion-vozen-park-default-rtdb.europe-west1.firebasedatabase.app" };
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvDir-JCKQ5yTMum9i6kxcDR94V2khwbE",
+            authDomain: "sara-fashion-vozen-park.firebaseapp.com",
+            databaseURL: "https://sara-fashion-vozen-park-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "sara-fashion-vozen-park",
+            storageBucket: "sara-fashion-vozen-park.firebasestorage.app",
+            messagingSenderId: "422190359412",
+            appId: "1:422190359412:web:6b1e2db2833237bc204221"
+        };
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const auth = firebase.auth();
         const db = firebase.database();
