@@ -1,1 +1,1744 @@
-2795338bf83d41b0971e06ddfb127fb28f27601f
+<!DOCTYPE html>
+<html lang="mk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Возен Парк • Сара Фешн</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <style>
+        .tab-btn.active {
+            background-color: #db2777;
+            color: #ffffff;
+            border-color: #db2777;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; color: #000000 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+    <!-- ЕКРАН ЗА НАЈАВА -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl">
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-4">
+                <div class="w-11 h-11 rounded-xl bg-pink-600/20 border border-pink-500/40 flex items-center justify-center text-pink-400 text-lg">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-white">Возен Парк • Сара Фешн</h1>
+                    <p class="text-xs text-slate-400">Најави се за пристап до податоците</p>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Е-пошта</label>
+                    <input type="email" id="loginEmail" placeholder="zoranstrojmanovski@gmail.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Лозинка</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter') app.loginUser()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white text-sm">
+                </div>
+                <div id="loginError" class="hidden text-xs text-red-300 bg-red-950/60 border border-red-500/40 rounded-xl px-3.5 py-2.5 break-words"></div>
+                <button type="button" id="loginBtn" onclick="app.loginUser()" class="w-full bg-pink-600 hover:bg-pink-500 text-white font-bold py-2.5 rounded-xl text-sm transition">
+                    <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Најави се
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ГЛАВНА АПЛИКАЦИЈА -->
+    <div id="appShell" class="hidden min-h-screen flex flex-col">
+        <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-30 no-print">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-pink-600 flex items-center justify-center text-white font-black">
+                        <i class="fa-solid fa-car-side"></i>
+                    </div>
+                    <div>
+                        <div class="text-base sm:text-lg font-black text-white">Возен Парк • Сара Фешн</div>
+                        <div id="currentUserEmail" class="text-xs text-pink-300"></div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="app.shareReport()" class="bg-slate-800 hover:bg-slate-700 border border-pink-500/40 text-pink-300 font-bold px-3.5 py-2 rounded-xl text-xs">
+                        <i class="fa-solid fa-share-nodes mr-1"></i> Сподели Линк
+                    </button>
+                    <button type="button" onclick="app.logoutUser()" class="bg-red-950/60 hover:bg-red-900/70 border border-red-500/40 text-red-200 font-bold px-3.5 py-2 rounded-xl text-xs">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i> Одјава
+                    </button>
+                </div>
+            </div>
+            <div class="max-w-7xl mx-auto px-4 pb-3 flex flex-wrap gap-2">
+                <button type="button" id="tab-dashboard" onclick="app.switchTab('dashboard')" class="tab-btn active border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Контролна Табла</button>
+                <button type="button" id="tab-vehicles" onclick="app.switchTab('vehicles')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Возила</button>
+                <button type="button" id="tab-fuel" onclick="app.switchTab('fuel')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Гориво</button>
+                <button type="button" id="tab-service" onclick="app.switchTab('service')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Сервиси</button>
+                <button type="button" id="tab-tolls" onclick="app.switchTab('tolls')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Патни Налози</button>
+                <button type="button" id="tab-regs" onclick="app.switchTab('regs')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Регистрации</button>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto w-full px-4 py-6 space-y-6 flex-1">
+            <!-- КОНТРОЛНА ТАБЛА -->
+            <section id="section-dashboard" class="space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Вкупно возила</div>
+                        <div id="statTotalVehicles" class="text-2xl font-black text-white mt-1">0</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Регистрации (≤30 дена)</div>
+                        <div id="statExpiring" class="text-2xl font-black text-amber-400 mt-1">0</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Сервисни известувања</div>
+                        <div id="statServiceAlerts" class="text-2xl font-black text-pink-400 mt-1">0</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Патарини вкупно</div>
+                        <div id="statTotalTolls" class="text-2xl font-black text-blue-300 mt-1">0 ден.</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-pink-500/30 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs text-slate-400">Вкупни евидентирани трошоци</div>
+                        <div id="statTotalCosts" class="text-xl font-black text-pink-400">0 ден.</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="selectedItemsCount" class="text-xs text-slate-300 font-bold">Избрани ставки: 0</span>
+                        <span id="selectedGrandTotal" class="text-base font-black text-emerald-400">0 ден.</span>
+                        <button type="button" onclick="app.toggleAllSelections(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Означи сè</button>
+                        <button type="button" onclick="app.toggleAllSelections(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Поништи</button>
+                        <button type="button" onclick="app.shareSelectedItems()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-4 py-1.5 rounded-xl text-xs">
+                            <i class="fa-solid fa-paper-plane mr-1"></i> Сподели Избрани
+                        </button>
+                    </div>
+                </div>
+
+                <div id="serviceAlertBanner" class="hidden bg-amber-950/30 border border-amber-500/40 rounded-2xl p-4 space-y-2">
+                    <div class="text-sm font-black text-amber-300"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Известувања за близок или надминат сервис</div>
+                    <div id="serviceAlertList" class="space-y-2 text-xs"></div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Од датум</label>
+                            <input type="date" id="repStartDate" onchange="app.generateDashboardReport()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">До датум</label>
+                            <input type="date" id="repEndDate" onchange="app.generateDashboardReport()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Тип гориво</label>
+                            <select id="repFuelType" onchange="app.updateAnalytics()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                                <option value="ALL">Сите горива</option>
+                                <option value="Дизел">Дизел</option>
+                                <option value="Бензин">Бензин</option>
+                                <option value="Плин (LPG)">Плин (LPG)</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="app.resetDashboardFilters()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-2 rounded-xl text-xs">Ресетирај</button>
+                    </div>
+
+                    <div class="border-t border-slate-800 pt-3 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-pink-300">Аналитика за потрошувачка и километри</span>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="app.toggleAnalyticsVehicles(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-1 rounded-lg text-xs">Сите</button>
+                                <button type="button" onclick="app.toggleAnalyticsVehicles(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-1 rounded-lg text-xs">Ниедно</button>
+                            </div>
+                        </div>
+                        <div id="analyticsVehiclePills" class="flex flex-wrap gap-2"></div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
+                                <div class="flex justify-between"><span class="text-slate-400">Гориво</span><span id="analyticsFuelBadge" class="text-pink-400 font-bold">Сите горива</span></div>
+                                <div id="analyticsFuelLiters" class="text-base font-black text-white">0 L</div>
+                                <div id="analyticsFuelCost" class="text-pink-300 font-bold">0 ден.</div>
+                                <div id="analyticsFuelBreakdown" class="pt-1 border-t border-slate-800/70 space-y-0.5"></div>
+                            </div>
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
+                                <div class="text-slate-400">Изминати километри</div>
+                                <div id="analyticsTotalKm" class="text-base font-black text-blue-300">0 км</div>
+                                <div id="analyticsAvgConsumption" class="text-emerald-400 font-bold">Просек: -</div>
+                            </div>
+                            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
+                                <div class="text-slate-400 mb-1">По возило</div>
+                                <div id="analyticsKmPerVehicle" class="space-y-1"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="vehicleCardsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- ВОЗИЛА -->
+            <section id="section-vehicles" class="hidden space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                    <h2 class="text-base font-black text-white"><i class="fa-solid fa-car text-pink-500 mr-1.5"></i> Внеси / Измени Возило</h2>
+                    <input type="hidden" id="editVehicleKey">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <input type="text" id="vModel" placeholder="Модел (на пр. Citroën Jumper)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="text" id="vPlate" placeholder="Таблички (на пр. SK-1234-AB)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="text" id="vDriver" placeholder="Стандарден возач" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="number" id="vKm" placeholder="Моментални километри" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Важност на регистрација</label>
+                            <input type="date" id="vRegDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Важност на документи / зелен картон</label>
+                            <input type="date" id="vDocDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="app.saveVehicle()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-sm">Зачувај Возило</button>
+                        <button type="button" id="cancelVehicleEditBtn" onclick="app.cancelVehicleEdit()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-sm">Откажи</button>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                                <th class="py-2 px-3">Модел</th>
+                                <th class="py-2 px-3">Таблички</th>
+                                <th class="py-2 px-3">Возач</th>
+                                <th class="py-2 px-3">Километри</th>
+                                <th class="py-2 px-3">Сервис</th>
+                                <th class="py-2 px-3">Регистрација</th>
+                                <th class="py-2 px-3">Документи</th>
+                                <th class="py-2 px-3 text-right">Акции</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehiclesTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ГОРИВО -->
+            <section id="section-fuel" class="hidden space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                    <h2 class="text-base font-black text-white"><i class="fa-solid fa-gas-pump text-pink-500 mr-1.5"></i> Евиденција на Гориво</h2>
+                    <input type="hidden" id="editFuelKey">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <input type="date" id="fDate" onchange="app.onFuelContextChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <select id="fVehicle" onchange="app.onFuelContextChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                        <select id="fType" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                            <option value="Дизел">Дизел</option>
+                            <option value="Бензин">Бензин</option>
+                            <option value="Плин (LPG)">Плин (LPG)</option>
+                        </select>
+                        <select id="fDriver" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                        <input type="number" step="0.01" id="fLiters" oninput="app.calculateFuelCost()" placeholder="Литри (L)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="number" step="0.01" id="fPricePerLiter" oninput="app.calculateFuelCost()" placeholder="Цена за литар (ден.)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="number" step="0.01" id="fCost" placeholder="Вкупна сума (ден.)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="number" id="fKm" placeholder="Километража при точење (км)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                    </div>
+                    <div id="fuelMatchedWaybillHint" class="text-xs text-slate-400">Избери возило и датум за автоматско совпаѓање со патен налог.</div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="app.saveFuel()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-sm">Зачувај Гориво</button>
+                        <button type="button" id="cancelFuelEditBtn" onclick="app.cancelFuelEdit()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-sm">Откажи</button>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                                <th class="py-2 px-3">Датум</th>
+                                <th class="py-2 px-3">Возило</th>
+                                <th class="py-2 px-3">Тип</th>
+                                <th class="py-2 px-3">Литри</th>
+                                <th class="py-2 px-3">Цена/L</th>
+                                <th class="py-2 px-3">Сума</th>
+                                <th class="py-2 px-3">Км</th>
+                                <th class="py-2 px-3">Налог</th>
+                                <th class="py-2 px-3">Возач</th>
+                                <th class="py-2 px-3 text-right">Акции</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fuelTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- СЕРВИСИ -->
+            <section id="section-service" class="hidden space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-black text-white"><i class="fa-solid fa-screwdriver-wrench text-pink-500 mr-1.5"></i> Сервисна Книга и Фактури</h2>
+                        <p class="text-xs text-slate-400">Внесувај сервиси, делови и следен сервисен интервал во километри.</p>
+                    </div>
+                    <button type="button" onclick="app.openServiceModal()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-4 py-2 rounded-xl text-sm">
+                        <i class="fa-solid fa-plus mr-1"></i> Нов Сервис
+                    </button>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <select id="filterSVehicle" onchange="app.renderServicesTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
+                        <input type="text" id="filterSPart" oninput="app.renderServicesTable()" placeholder="Филтер по дел / зафат..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        <input type="date" id="filterSStartDate" onchange="app.renderServicesTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        <input type="date" id="filterSEndDate" onchange="app.renderServicesTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div id="serviceFilterSummary" class="text-xs font-bold text-pink-300"></div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="app.openServiceFilterModal()" class="bg-slate-800 hover:bg-slate-700 text-pink-300 font-bold px-3.5 py-1.5 rounded-xl text-xs">Издвоен Извештај</button>
+                            <button type="button" onclick="app.resetServiceFilter()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-1.5 rounded-xl text-xs">Ресетирај</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                                <th class="py-2 px-3">Датум</th>
+                                <th class="py-2 px-3">Возило</th>
+                                <th class="py-2 px-3">Делови / Зафати</th>
+                                <th class="py-2 px-3">Фактура</th>
+                                <th class="py-2 px-3">Км</th>
+                                <th class="py-2 px-3">Следен сервис</th>
+                                <th class="py-2 px-3 text-right">Акции</th>
+                            </tr>
+                        </thead>
+                        <tbody id="serviceTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ПАТНИ НАЛОЗИ -->
+            <section id="section-tolls" class="hidden space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-base font-black text-white"><i class="fa-solid fa-file-lines text-pink-500 mr-1.5"></i> Патни Налози и Патарини</h2>
+                        <button type="button" onclick="app.openBulkWaybillModal()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-4 py-2 rounded-xl text-xs">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Масовен Генератор / Усогласување
+                        </button>
+                    </div>
+                    <input type="hidden" id="editTollKey">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <input type="date" id="tDate" onchange="app.onWaybillContextChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <select id="tVehicle" onchange="app.onWaybillVehicleChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                        <select id="tDriver" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                        <input type="text" id="tWaybill" placeholder="Број на патен налог" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="text" id="tRoute" oninput="app.onWaybillRouteInput()" placeholder="Релација (на пр. Скопје - Куманово)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="number" step="0.01" id="tCost" placeholder="Патарина (ден.)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="number" id="tStartKm" oninput="app.calculateWaybillKm()" placeholder="Почетна км" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <div class="flex gap-1.5">
+                            <input type="number" id="tEndKm" oninput="app.calculateWaybillKm()" placeholder="Крајна км" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                            <button type="button" onclick="app.fillEndKmFromFuel()" title="Повлечи км од гориво" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-pink-300 px-3 rounded-xl text-xs font-bold shrink-0">
+                                <i class="fa-solid fa-gas-pump"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                        <input type="text" id="tDrivenKm" readonly placeholder="Поминати километри" class="bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-emerald-400 font-bold text-sm">
+                        <div id="waybillKmHint" class="text-xs text-slate-400">Избери возило за автоматска почетна и крајна километража.</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="app.saveToll()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-sm">Зачувај Налог</button>
+                        <button type="button" id="cancelTollEditBtn" onclick="app.cancelTollEdit()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-sm">Откажи</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <select id="filterTVehicle" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
+                        <select id="filterTDriver" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
+                        <input type="date" id="filterTStartDate" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        <input type="date" id="filterTEndDate" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div id="tollFilterSummary" class="text-xs font-bold text-pink-300"></div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="app.setAllWaybillCardsExpanded(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Отвори сите</button>
+                            <button type="button" onclick="app.setAllWaybillCardsExpanded(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Затвори сите</button>
+                            <button type="button" onclick="app.resetTollFilter()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Ресетирај</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tollsVehicleCardsContainer" class="space-y-4"></div>
+            </section>
+
+            <!-- РЕГИСТРАЦИИ -->
+            <section id="section-regs" class="hidden space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                    <h2 class="text-base font-black text-white"><i class="fa-solid fa-id-card text-pink-500 mr-1.5"></i> Регистрации и Останати Трошоци</h2>
+                    <input type="hidden" id="editRegKey">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <select id="regVehicle" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                        <select id="regType" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                            <option value="Регистрација">Регистрација</option>
+                            <option value="Технички преглед">Технички преглед</option>
+                            <option value="Зелен картон">Зелен картон</option>
+                            <option value="Каско осигурување">Каско осигурување</option>
+                            <option value="Останато">Останато</option>
+                        </select>
+                        <input type="text" id="regDesc" placeholder="Опис / забелешка" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="number" step="0.01" id="regCost" placeholder="Сума (ден.)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <input type="date" id="regDate" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="app.saveRegCost()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-sm">Зачувај Трошок</button>
+                        <button type="button" id="cancelRegEditBtn" onclick="app.cancelRegEdit()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-sm">Откажи</button>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                                <th class="py-2 px-3">Датум</th>
+                                <th class="py-2 px-3">Возило</th>
+                                <th class="py-2 px-3">Тип</th>
+                                <th class="py-2 px-3">Опис</th>
+                                <th class="py-2 px-3">Сума</th>
+                                <th class="py-2 px-3 text-right">Акции</th>
+                            </tr>
+                        </thead>
+                        <tbody id="regsTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- МОДАЛ: МАСОВЕН ГЕНЕРАТОР НА ПАТНИ НАЛОЗИ -->
+    <div id="bulkWaybillModal" class="hidden fixed inset-0 z-50 bg-black/80 p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-lg font-black text-white"><i class="fa-solid fa-wand-magic-sparkles text-pink-500 mr-1.5"></i> Масовен Генератор и Усогласување на Патни Налози</h3>
+                <button type="button" onclick="app.closeBulkWaybillModal()" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="bulkProfileStatus" class="text-xs text-pink-300 bg-pink-950/30 border border-pink-500/25 rounded-xl px-3.5 py-2"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Возило *</label>
+                    <select id="bulkVehicle" onchange="app.onBulkVehicleSelected()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Возач</label>
+                    <select id="bulkDriver" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Режим</label>
+                    <select id="bulkMode" onchange="app.onBulkModeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                        <option value="reconcile">Усогласи и пополни</option>
+                        <option value="create_only">Само нови налози</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Почетен број на налог</label>
+                    <input type="text" id="bulkStartNumber" value="1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Од датум *</label>
+                    <input type="date" id="bulkStartDate" onchange="app.onBulkPeriodChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">До датум *</label>
+                    <input type="date" id="bulkEndDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Почетна км</label>
+                    <input type="number" id="bulkStartKm" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Целна крајна км (опционално)</label>
+                    <input type="number" id="bulkEndKm" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Мин. км / ден</label>
+                    <input type="number" id="bulkMinKm" value="60" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Макс. км / ден</label>
+                    <input type="number" id="bulkMaxKm" value="140" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Патарина по налог (ден.)</label>
+                    <input type="number" id="bulkTollCost" value="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div class="flex items-end gap-2">
+                    <button type="button" onclick="app.setBulkPeriodYears(1)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-2 rounded-xl text-xs w-full">Последна 1 год.</button>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Релации (одделени со запирка или нов ред)</label>
+                <textarea id="bulkRoute" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></textarea>
+            </div>
+            <div class="flex flex-wrap gap-4 text-xs text-slate-200">
+                <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="bulkSkipHolidays" checked class="w-4 h-4 accent-pink-600 rounded"><span>Прескокни викенди и државни празници</span></label>
+                <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="bulkFillMissingDays" checked class="w-4 h-4 accent-pink-600 rounded"><span>Пополни работни денови без налог</span></label>
+                <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="bulkPreserveAnchoredKm" checked class="w-4 h-4 accent-pink-600 rounded"><span>Задржи постоечки валидни км</span></label>
+                <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="bulkAlignFuel" checked class="w-4 h-4 accent-pink-600 rounded"><span>Усогласи со релации и точења на гориво</span></label>
+            </div>
+            <div id="bulkPreviewContainer" class="hidden space-y-2">
+                <div id="bulkPreviewSummary" class="text-xs font-bold text-emerald-400"></div>
+                <div class="max-h-60 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400">
+                                <th class="py-2 px-2">Статус</th>
+                                <th class="py-2 px-2">Налог</th>
+                                <th class="py-2 px-2">Датум</th>
+                                <th class="py-2 px-2">Ден</th>
+                                <th class="py-2 px-2">Релација</th>
+                                <th class="py-2 px-2">Патарина</th>
+                                <th class="py-2 px-2">Почетна</th>
+                                <th class="py-2 px-2">Крајна</th>
+                                <th class="py-2 px-2">Поминати</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bulkPreviewBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-between gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="app.saveVehicleWaybillProfile(true)" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs"><i class="fa-solid fa-floppy-disk mr-1"></i> Зачувај Правила за Возило</button>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="app.previewBulkWaybills()" class="bg-slate-800 hover:bg-slate-700 border border-pink-500/40 text-pink-300 font-bold px-4 py-2 rounded-xl text-xs">Преглед Пред Зачувување</button>
+                    <button type="button" onclick="app.saveBulkWaybills()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-xs">Примени и Зачувај</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛ: НОВ СЕРВИС -->
+    <div id="serviceModal" class="hidden fixed inset-0 z-50 bg-black/80 p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 id="serviceModalTitle" class="text-lg font-black text-white"><i class="fa-solid fa-screwdriver-wrench text-pink-600 mr-1.5"></i> Нов Сервис - Внеси Фактура и Делови</h3>
+                <button type="button" onclick="app.closeServiceModal()" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <input type="hidden" id="modalEditServiceKey">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Возило *</label>
+                    <select id="modalSVehicle" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Датум *</label>
+                    <input type="date" id="modalSDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Вкупна фактура (ден.) *</label>
+                    <input type="number" id="modalTotalInvoice" placeholder="0" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Километража при сервис (км)</label>
+                    <input type="number" id="modalSKm" placeholder="на пр. 130000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-300 mb-1">Следен сервис на километри (км)</label>
+                    <input type="number" id="modalSNextKm" placeholder="на пр. 140000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
+                </div>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-300">Поединечни делови / зафати</span>
+                    <button type="button" onclick="app.addServiceRow()" class="text-xs bg-slate-800 hover:bg-slate-700 text-pink-300 font-bold px-3 py-1.5 rounded-lg">+ Додај ред</button>
+                </div>
+                <div class="max-h-48 overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-2">
+                    <table class="w-full text-left"><tbody id="serviceRowsBody"></tbody></table>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onclick="app.closeServiceModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-sm">Затвори</button>
+                <button type="button" onclick="app.saveModalServices()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-sm">Зачувај Сервис</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛ: ФИЛТРИРАН ИЗВЕШТАЈ ЗА СЕРВИСИ -->
+    <div id="serviceFilterModal" class="hidden fixed inset-0 z-50 bg-black/80 p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl max-w-3xl w-full p-5 sm:p-6 space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 id="serviceFilterModalTitle" class="text-lg font-black text-white"></h3>
+                    <p id="serviceFilterModalSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="app.closeServiceFilterModal()" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="serviceFilterModalSummary" class="text-xs font-bold text-pink-300 bg-pink-950/30 border border-pink-500/25 rounded-xl px-3.5 py-2.5"></div>
+            <div id="serviceFilterModalBody" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- МОДАЛ: ПЕЧАТЕЊЕ НАЛОГ -->
+    <div id="waybillPrintModal" class="hidden fixed inset-0 z-50 bg-black/85 p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
+        <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 my-auto">
+            <div id="waybillPrintContent" class="space-y-4"></div>
+            <div class="flex justify-end gap-2 pt-4 border-t border-slate-200 no-print">
+                <button type="button" onclick="app.closeWaybillPrintModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-xl text-sm">Затвори</button>
+                <button type="button" onclick="window.print()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-5 py-2 rounded-xl text-sm"><i class="fa-solid fa-print mr-1"></i> Печати</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛ: СПОДЕЛУВАЊЕ -->
+    <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/80 p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
+        <div class="bg-slate-900 border border-pink-500/40 rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-lg font-black text-white"><i class="fa-solid fa-share-nodes text-pink-500 mr-1.5"></i> Сподели Картичка / Извештај</h3>
+                <button type="button" onclick="document.getElementById('shareModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="shareModalSummary" class="text-xs font-semibold text-slate-300"></p>
+            <div id="shareVisualCard" class="bg-slate-950 border border-pink-500/40 rounded-2xl p-4 sm:p-5 space-y-4"></div>
+            <div id="shareCardActions" class="hidden flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="app.copyCardImage()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs"><i class="fa-solid fa-image mr-1"></i> Копирај Слика</button>
+                    <button type="button" onclick="app.downloadCardImage()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-2 rounded-xl text-xs"><i class="fa-solid fa-download mr-1"></i> Преземи PNG</button>
+                    <button type="button" onclick="app.copyShareModalText()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-2 rounded-xl text-xs"><i class="fa-solid fa-copy mr-1"></i> Копирај Текст</button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a id="shareViberBtn" target="_blank" rel="noopener" class="bg-purple-600 hover:bg-purple-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs">Viber</a>
+                    <a id="shareGmailBtn" target="_blank" rel="noopener" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs">Gmail</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAvDir-JCKQ5yTMum9I6kxcDR94V2khwbE",
+            authDomain: "sara-fashion-vozen-park.firebaseapp.com",
+            databaseURL: "https://sara-fashion-vozen-park-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "sara-fashion-vozen-park",
+            storageBucket: "sara-fashion-vozen-park.firebasestorage.app",
+            messagingSenderId: "422190359412",
+            appId: "1:422190359412:web:6b1e2db2833237bc204221"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        const app = {
+            isAdmin: true,
+            isSyncingWaybillGaps: false,
+            hasStartedListeners: false,
+            SERVICE_ALERT_KM: 1000,
+            allVehiclesData: {},
+            allFuelData: {},
+            allServicesData: {},
+            allTollsData: {},
+            waybillProfilesData: {},
+            vehiclesMap: {},
+            bulkPreviewList: [],
+            expandedWaybillCards: new Set(),
+            hasInitializedWaybillCards: false,
+            dashCache: { vehicles: {}, fuel: {}, service: {}, registrations: {}, tolls: {} },
+            lastShareText: '',
+
+            cityKmMap: {
+                'скопје': 0, 'куманово': 42, 'тетово': 44, 'гостивар': 70, 'велес': 52,
+                'штип': 85, 'кочани': 115, 'радовиш': 112, 'струмица': 152, 'кавадарци': 102,
+                'неготино': 95, 'прилеп': 132, 'битола': 172, 'охрид': 175, 'струга': 185,
+                'кичево': 115, 'дебар': 162, 'гевгелија': 168, 'крива паланка': 102
+            },
+            customRouteKmMap: {
+                'скопје охрид струга скопје': 380,
+                'skopje ohrid struga skopje': 380,
+                'скопје гевгелија струмица радовиш': 310,
+                'skopje gevgelija strumica radovis': 310,
+                'прилеп битола': 50,
+                'prilep bitola': 50
+            },
+
+            escapeJsArg(str) {
+                return String(str ?? '')
+                    .replace(/\\/g, '\\\\')
+                    .replace(/'/g, "\\'")
+                    .replace(/"/g, '&quot;')
+                    .replace(/\r?\n/g, ' ');
+            },
+
+            normalizeText(str) {
+                return String(str || '').toLowerCase().replace(/[-–—/]+/g, ' ').replace(/\s+/g, ' ').trim();
+            },
+
+            estimateRouteKm(routeStr, plate = '') {
+                const raw = String(routeStr || '').trim();
+                if (!raw) return null;
+                const norm = this.normalizeText(raw);
+                if (this.customRouteKmMap[norm]) return this.customRouteKmMap[norm];
+
+                const profileRoutes = this.waybillProfilesData?.[this.sanitizeProfileKey(plate)]?.routes || '';
+                const pParts = this.parseRoutesList(profileRoutes);
+                for (const part of pParts) {
+                    const m = part.match(/^(.+?)[=:]\s*(\d+(?:\.\d+)?)$/);
+                    if (m && this.normalizeText(m[1]) === norm) return Math.round(parseFloat(m[2]));
+                }
+
+                const tokens = norm.split(' ').filter(Boolean);
+                const stops = [];
+                for (let i = 0; i < tokens.length; i++) {
+                    const twoWord = i + 1 < tokens.length ? `${tokens[i]} ${tokens[i + 1]}` : '';
+                    if (twoWord && this.cityKmMap[twoWord] !== undefined) {
+                        stops.push(twoWord);
+                        i++;
+                    } else if (this.cityKmMap[tokens[i]] !== undefined) {
+                        stops.push(tokens[i]);
+                    }
+                }
+                if (stops.length >= 2) {
+                    let sum = 0;
+                    for (let i = 0; i < stops.length - 1; i++) {
+                        const a = this.cityKmMap[stops[i]] || 0;
+                        const b = this.cityKmMap[stops[i + 1]] || 0;
+                        if (stops[i] === 'скопје') sum += b;
+                        else if (stops[i + 1] === 'скопје') sum += a;
+                        else sum += Math.max(25, Math.abs(b - a));
+                    }
+                    if (sum > 0) return Math.round(sum);
+                }
+                return null;
+            },
+
+            init() {
+                auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+                auth.onAuthStateChanged(user => {
+                    const loginScreen = document.getElementById('loginScreen');
+                    const appShell = document.getElementById('appShell');
+                    const userBadge = document.getElementById('currentUserEmail');
+                    if (user) {
+                        if (loginScreen) loginScreen.classList.add('hidden');
+                        if (appShell) appShell.classList.remove('hidden');
+                        if (userBadge) userBadge.textContent = user.email || '';
+                        this.switchTab('dashboard');
+                        if (!this.hasStartedListeners) {
+                            this.hasStartedListeners = true;
+                            this.initData();
+                        }
+                        this.generateDashboardReport();
+                    } else {
+                        if (appShell) appShell.classList.add('hidden');
+                        if (loginScreen) loginScreen.classList.remove('hidden');
+                        if (userBadge) userBadge.textContent = '';
+                    }
+                });
+            },
+
+            async loginUser() {
+                const email = (document.getElementById('loginEmail')?.value || '').trim();
+                const password = document.getElementById('loginPassword')?.value || '';
+                const errEl = document.getElementById('loginError');
+                const btn = document.getElementById('loginBtn');
+                if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+                if (!email || !password) {
+                    if (errEl) { errEl.textContent = 'Внеси е-пошта и лозинка.'; errEl.classList.remove('hidden'); }
+                    return;
+                }
+                try {
+                    if (btn) btn.disabled = true;
+                    await auth.signInWithEmailAndPassword(email, password);
+                } catch (e) {
+                    if (errEl) {
+                        errEl.textContent = (e.code || 'error') + ' : ' + (e.message || 'Погрешна е-пошта или лозинка.');
+                        errEl.classList.remove('hidden');
+                    }
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            },
+
+            logoutUser() {
+                auth.signOut();
+            },
+
+            shareReport() {
+                const url = window.location.href;
+                this.lastShareText = `Возен Парк • Сара Фешн: ${url}`;
+                document.getElementById('shareModalSummary').innerText = 'Линк до апликацијата:';
+                document.getElementById('shareVisualCard').innerHTML = `<div class="text-sm font-bold text-white">Возен Парк • Сара Фешн</div><div class="text-xs text-pink-300 break-all">${url}</div>`;
+                const enc = encodeURIComponent(this.lastShareText), subj = encodeURIComponent('Сара Фешн - Возен Парк');
+                document.getElementById('shareCardActions').classList.remove('hidden');
+                document.getElementById('shareGmailBtn').href = `https://mail.google.com/mail/?view=cm&fs=1&su=${subj}&body=${enc}`;
+                document.getElementById('shareViberBtn').href = `viber://forward?text=${enc}`;
+                document.getElementById('shareModal').classList.remove('hidden');
+            },
+
+            switchTab(tabName) {
+                ['dashboard', 'vehicles', 'fuel', 'service', 'tolls', 'regs'].forEach(t => {
+                    const btn = document.getElementById('tab-' + t), sec = document.getElementById('section-' + t);
+                    if (btn) {
+                        if (t === tabName) { btn.classList.add('active'); btn.classList.remove('text-slate-300', 'border-slate-800'); }
+                        else { btn.classList.remove('active'); btn.classList.add('text-slate-300', 'border-slate-800'); }
+                    }
+                    if (sec) sec.classList.toggle('hidden', t !== tabName);
+                });
+                if (tabName === 'dashboard') this.generateDashboardReport();
+                else if (tabName === 'tolls') this.renderTollsTable();
+            },
+
+            formatIsoDate(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
+
+            getOrthodoxEasterDate(y) {
+                const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
+                const m = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
+                const j = new Date(y, m - 1, day); j.setDate(j.getDate() + 13); return j;
+            },
+
+            getMacedonianHolidaysSet(y1, y2) {
+                const set = new Set();
+                for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+                    [`${y}-01-01`, `${y}-01-07`, `${y}-05-01`, `${y}-05-24`, `${y}-08-02`, `${y}-09-08`, `${y}-10-11`, `${y}-10-23`, `${y}-12-08`].forEach(d => set.add(d));
+                    const e = this.getOrthodoxEasterDate(y), gf = new Date(e), em = new Date(e);
+                    gf.setDate(e.getDate() - 2); em.setDate(e.getDate() + 1);
+                    set.add(this.formatIsoDate(gf)); set.add(this.formatIsoDate(em));
+                }
+                return set;
+            },
+
+            sanitizeProfileKey(p) { return String(p || '').trim().replace(/[.#$[\]/\s]+/g, '_'); },
+            parseRoutesList(r) { return String(r || '').split(/[\n,;]+/).map(x => x.trim()).filter(Boolean); },
+
+            openBulkWaybillModal(presetPlate = '') {
+                document.getElementById('bulkWaybillModal').classList.remove('hidden');
+                document.getElementById('bulkPreviewContainer').classList.add('hidden');
+                this.bulkPreviewList = [];
+                const bv = document.getElementById('bulkVehicle'), tv = document.getElementById('tVehicle');
+                if (presetPlate && bv) bv.value = presetPlate;
+                else if (bv && !bv.value && tv?.value) bv.value = tv.value;
+                this.onBulkVehicleSelected(); this.onBulkModeChange();
+            },
+
+            closeBulkWaybillModal() { document.getElementById('bulkWaybillModal').classList.add('hidden'); },
+            onBulkModeChange() { if (document.getElementById('bulkMode')?.value === 'create_only' && document.getElementById('bulkFillMissingDays')) document.getElementById('bulkFillMissingDays').checked = true; },
+
+            getLatestKmBeforeDate(plate, beforeDate) {
+                if (!plate || !beforeDate) return null;
+                let best = null;
+                const consider = (kmVal, dateVal) => {
+                    const num = parseFloat(kmVal);
+                    if (Number.isNaN(num) || num <= 0 || !dateVal || dateVal >= beforeDate) return;
+                    if (!best || dateVal > best.date || (dateVal === best.date && num > best.km)) best = { km: Math.round(num), date: dateVal };
+                };
+                Object.values(this.allTollsData || {}).forEach(t => { if (t.vehicle === plate) consider(t.endKm || t.startKm, t.date); });
+                Object.values(this.allFuelData || {}).forEach(f => { if (f.vehicle === plate) consider(f.km, f.date); });
+                Object.values(this.allServicesData || {}).forEach(s => { if (s.vehicle === plate) consider(s.km, s.date); });
+                return best;
+            },
+
+            onBulkPeriodChange() {
+                const p = document.getElementById('bulkVehicle')?.value || '', sd = document.getElementById('bulkStartDate')?.value || '', sk = document.getElementById('bulkStartKm');
+                if (!p || !sd || !sk) return;
+                const prior = this.getLatestKmBeforeDate(p, sd);
+                if (prior && prior.km > 0) sk.value = String(prior.km);
+            },
+
+            setBulkPeriodYears(years) {
+                const ei = document.getElementById('bulkEndDate'), si = document.getElementById('bulkStartDate'), es = ei?.value || this.formatIsoDate(new Date());
+                if (ei && !ei.value) ei.value = es;
+                const d = new Date(es + 'T12:00:00'); d.setFullYear(d.getFullYear() - (Number(years) || 1)); d.setDate(d.getDate() + 1);
+                if (si) si.value = this.formatIsoDate(d);
+                this.onBulkPeriodChange();
+            },
+
+            onBulkVehicleSelected() {
+                const plate = document.getElementById('bulkVehicle')?.value || '', todayStr = this.formatIsoDate(new Date());
+                const si = document.getElementById('bulkStartDate'), ei = document.getElementById('bulkEndDate'), ski = document.getElementById('bulkStartKm'), eki = document.getElementById('bulkEndKm');
+                const mini = document.getElementById('bulkMinKm'), maxi = document.getElementById('bulkMaxKm'), ri = document.getElementById('bulkRoute'), ti = document.getElementById('bulkTollCost');
+                const di = document.getElementById('bulkDriver'), seedi = document.getElementById('bulkStartNumber'), st = document.getElementById('bulkProfileStatus');
+                if (!plate) { if (st) st.innerText = 'Избери возило за да вчиташ зачувани правила или внеси нови.'; return; }
+                if (seedi) seedi.value = this.getNextWaybillNumberForVehicle(plate);
+                const vObj = this.vehiclesMap[plate] || {}, sp = this.waybillProfilesData?.[this.sanitizeProfileKey(plate)];
+                if (di) di.value = sp?.driver || vObj.driver || '';
+                if (sp) {
+                    if (si && sp.startDate) si.value = sp.startDate;
+                    if (ei && sp.endDate) ei.value = sp.endDate;
+                    if (mini && sp.minKm) mini.value = sp.minKm;
+                    if (maxi && sp.maxKm) maxi.value = sp.maxKm;
+                    if (ri && sp.routes) ri.value = sp.routes;
+                    if (ti && sp.tollCost !== undefined) ti.value = sp.tollCost;
+                    if (ski && sp.startKm !== undefined && sp.startKm !== '') ski.value = sp.startKm; else if (ski && vObj.km) ski.value = vObj.km;
+                    if (eki) eki.value = sp.endKm || '';
+                    if (st) st.innerHTML = `Вчитани правила за <b>${plate}</b> (${sp.startDate || '-'} до ${sp.endDate || '-'}).`;
+                } else {
+                    if (ei && !ei.value) ei.value = todayStr;
+                    if (si && !si.value) { const d = new Date((ei?.value || todayStr) + 'T12:00:00'); d.setFullYear(d.getFullYear() - 1); d.setDate(d.getDate() + 1); si.value = this.formatIsoDate(d); }
+                    if (mini) mini.value = '60'; if (maxi) maxi.value = '140'; if (eki) eki.value = '';
+                    if (ri) ri.value = 'Скопје - Куманово, Скопје - Штип, Скопје - Тетово'; if (ti) ti.value = '0';
+                    if (ski && vObj.km) ski.value = vObj.km;
+                    if (st) st.innerHTML = `Почетни правила за <b>${plate}</b>.`;
+                }
+                this.onBulkPeriodChange();
+            },
+
+            saveVehicleWaybillProfile(showAlert = true) {
+                const plate = document.getElementById('bulkVehicle')?.value || '';
+                if (!plate) { if (showAlert) alert('Прво избери возило!'); return; }
+                const pk = this.sanitizeProfileKey(plate), payload = {
+                    vehicle: plate, driver: document.getElementById('bulkDriver')?.value || '',
+                    startDate: document.getElementById('bulkStartDate')?.value || '', endDate: document.getElementById('bulkEndDate')?.value || '',
+                    startKm: document.getElementById('bulkStartKm')?.value?.trim() || '', endKm: document.getElementById('bulkEndKm')?.value?.trim() || '',
+                    minKm: String(Math.max(1, parseInt(document.getElementById('bulkMinKm')?.value, 10) || 60)),
+                    maxKm: String(Math.max(1, parseInt(document.getElementById('bulkMaxKm')?.value, 10) || 140)),
+                    routes: (document.getElementById('bulkRoute')?.value || '').trim(),
+                    tollCost: String(Math.max(0, parseFloat(document.getElementById('bulkTollCost')?.value) || 0)), updatedAt: new Date().toISOString()
+                };
+                this.waybillProfilesData[pk] = payload;
+                db.ref('waybillProfiles/' + pk).set(payload).then(() => { if (showAlert) alert(`Зачувани правила за ${plate}!`); });
+            },
+
+            parseWaybillSeed(s) { const m = String(s || '1').trim().match(/^(.*?)(\d+)$/); return m ? { prefix: m[1] || '', startNum: parseInt(m[2], 10) || 1, padLen: m[2].length } : { prefix: s ? s + '-' : '', startNum: 1, padLen: 1 }; },
+            formatWaybillSeed(seed, off) { const val = String(seed.startNum + off); return `${seed.prefix}${seed.padLen > 1 ? val.padStart(seed.padLen, '0') : val}`; },
+            hasValidExistingKm(t) {
+                const s = parseFloat(t?.startKm), e = parseFloat(t?.endKm), d = parseFloat(t?.drivenKm);
+                if (!Number.isNaN(s) && !Number.isNaN(e) && s > 0 && e > s) return true;
+                if (!Number.isNaN(d) && d > 0) return true;
+                return false;
+            },
+
+            buildBulkWaybillsList() {
+                const mode = document.getElementById('bulkMode')?.value || 'reconcile', plate = document.getElementById('bulkVehicle')?.value || '';
+                const defaultDriver = document.getElementById('bulkDriver')?.value || '', rawStartKm = document.getElementById('bulkStartKm')?.value?.trim() || '';
+                const rawTargetEndKm = document.getElementById('bulkEndKm')?.value?.trim() || '', targetEndKm = rawTargetEndKm !== '' ? parseFloat(rawTargetEndKm) : null;
+                const startDateStr = document.getElementById('bulkStartDate')?.value || '', endDateStr = document.getElementById('bulkEndDate')?.value || new Date().toISOString().split('T')[0];
+                const minKm = Math.max(1, parseInt(document.getElementById('bulkMinKm')?.value, 10) || 60), maxKm = Math.max(minKm, parseInt(document.getElementById('bulkMaxKm')?.value, 10) || 140);
+                const routes = this.parseRoutesList(document.getElementById('bulkRoute')?.value || ''), routeList = routes.length > 0 ? routes : ['Локална дистрибуција'];
+                const seedStr = document.getElementById('bulkStartNumber')?.value || '1', tollCost = String(Math.max(0, parseFloat(document.getElementById('bulkTollCost')?.value) || 0));
+                const skipHolidays = document.getElementById('bulkSkipHolidays')?.checked ?? true, fillMissingDays = mode === 'create_only' ? true : (document.getElementById('bulkFillMissingDays')?.checked ?? true);
+                const preserveAnchoredKm = mode === 'create_only' ? true : (document.getElementById('bulkPreserveAnchoredKm')?.checked ?? true), alignFuel = document.getElementById('bulkAlignFuel')?.checked ?? true;
+
+                if (!plate) { alert('Избери возило!'); return null; }
+                if (!startDateStr || !endDateStr || startDateStr > endDateStr) { alert('Провери почетен и краен датум!'); return null; }
+                let startKm = parseFloat(rawStartKm);
+                if (Number.isNaN(startKm) || startKm < 0) { const prior = this.getLatestKmBeforeDate(plate, startDateStr); if (prior && prior.km > 0) startKm = prior.km; else { alert('Внеси почетна км!'); return null; } }
+                if (targetEndKm !== null && (Number.isNaN(targetEndKm) || targetEndKm < startKm)) { alert('Крајната км мора да е ≥ почетната!'); return null; }
+
+                const sd = new Date(startDateStr + 'T12:00:00'), ed = new Date(endDateStr + 'T12:00:00');
+                const holidaySet = skipHolidays ? this.getMacedonianHolidaysSet(sd.getFullYear(), ed.getFullYear()) : new Set();
+                const existingByDate = {};
+                Object.entries(this.allTollsData || {}).forEach(([k, t]) => { if (t.vehicle === plate && t.date && t.date >= startDateStr && t.date <= endDateStr) { if (!existingByDate[t.date]) existingByDate[t.date] = []; existingByDate[t.date].push({ key: k, ...t }); } });
+
+                const dayNames = ['Нед', 'Пон', 'Вто', 'Сре', 'Чет', 'Пет', 'Саб'], timeline = [], cursor = new Date(sd);
+                while (cursor <= ed) {
+                    const dow = cursor.getDay(), iso = this.formatIsoDate(cursor);
+                    if (dow !== 0 && dow !== 6 && !(skipHolidays && holidaySet.has(iso))) {
+                        const exList = existingByDate[iso] || [];
+                        if (exList.length > 0) {
+                            exList.sort((a, b) => String(a.waybill || '').localeCompare(String(b.waybill || '')));
+                            exList.forEach(ex => timeline.push({ isExisting: true, key: ex.key, date: iso, dayName: dayNames[dow], existingRecord: ex, hasValidExistingKm: preserveAnchoredKm && this.hasValidExistingKm(ex) }));
+                        } else if (fillMissingDays) timeline.push({ isExisting: false, key: null, date: iso, dayName: dayNames[dow], existingRecord: null, hasValidExistingKm: false });
+                    }
+                    cursor.setDate(cursor.getDate() + 1);
+                }
+                if (timeline.length === 0) { alert('Нема записи за обработка.'); return null; }
+
+                const fuelMilestones = alignFuel ? this.getFuelReadingsForVehicle(plate).filter(r => r.km !== null && r.date >= startDateStr && r.date <= endDateStr).sort((a, b) => a.date.localeCompare(b.date)).map(r => ({ date: r.date, km: Math.round(r.km) })) : [];
+                const seed = this.parseWaybillSeed(seedStr), generated = [];
+                let currentKm = Math.round(startKm), newSeedIdx = 0, milestoneIdx = 0;
+
+                const pickDailyKm = (idx, sVal, routeText = '') => {
+                    const routeEst = this.estimateRouteKm(routeText, plate);
+                    if (routeEst && routeEst > 0) return routeEst;
+                    while (milestoneIdx < fuelMilestones.length && fuelMilestones[milestoneIdx].date < timeline[idx].date) milestoneIdx++;
+                    let dk = Math.floor(Math.random() * (maxKm - minKm + 1)) + minKm;
+                    if (targetEndKm !== null) {
+                        const remItems = timeline.length - idx, remKm = Math.max(0, Math.round(targetEndKm) - sVal);
+                        if (remItems === 1) dk = Math.max(0, remKm);
+                        else if (remKm > 0) {
+                            const avg = remKm / remItems, j = Math.floor(Math.random() * 21) - 10;
+                            dk = Math.max(Math.max(1, Math.min(minKm, Math.floor(avg * 0.6))), Math.min(Math.max(1, Math.max(maxKm, Math.ceil(avg * 1.4))), Math.round(avg + j)));
+                            const maxSafe = remKm - (remItems - 1); if (maxSafe >= 0) dk = Math.min(dk, maxSafe);
+                        } else dk = 0;
+                    } else if (milestoneIdx < fuelMilestones.length && fuelMilestones[milestoneIdx].km > sVal) {
+                        let remItems = 0; for (let j = idx; j < timeline.length && timeline[j].date <= fuelMilestones[milestoneIdx].date; j++) remItems++;
+                        if (remItems > 0) { const avg = (fuelMilestones[milestoneIdx].km - sVal) / remItems; if (avg >= minKm && avg <= maxKm) dk = Math.max(minKm, Math.min(maxKm, Math.round(avg + (Math.floor(Math.random() * 21) - 10)))); }
+                    }
+                    return dk;
+                };
+
+                timeline.forEach((slot, idx) => {
+                    if (slot.isExisting) {
+                        const ex = slot.existingRecord;
+                        if (mode === 'create_only') {
+                            const sV = parseFloat(ex.startKm) || currentKm;
+                            const routeEst = this.estimateRouteKm(ex.route, plate);
+                            const eV = parseFloat(ex.endKm) || (routeEst ? sV + routeEst : sV);
+                            const dV = Math.max(0, eV - sV);
+                            generated.push({ action: 'existing_fixed', statusLabel: 'Постоечки (фиксен)', key: slot.key, dayName: slot.dayName, payload: { ...ex, startKm: ex.startKm || String(currentKm), endKm: ex.endKm || String(eV), drivenKm: String(dV) } });
+                            if (eV > 0) currentKm = Math.round(eV);
+                        } else if (slot.hasValidExistingKm) {
+                            const sV = Math.round(parseFloat(ex.startKm) || currentKm);
+                            let eV = Math.round(parseFloat(ex.endKm) || 0);
+                            const dRaw = Math.round(parseFloat(ex.drivenKm) || 0);
+                            if (eV <= sV && dRaw > 0) eV = sV + dRaw;
+                            const dV = Math.max(0, eV - sV);
+                            const unch = String(ex.startKm || '') === String(sV) && String(ex.endKm || '') === String(eV) && String(ex.drivenKm || '') === String(dV);
+                            generated.push({ action: unch ? 'existing_fixed' : 'existing_updated', statusLabel: unch ? 'Постоечки (фиксен)' : 'Постоечки (дотеран)', key: slot.key, dayName: slot.dayName, payload: { ...ex, startKm: String(sV), endKm: String(eV), drivenKm: String(dV), endKmSource: ex.endKmSource || 'Фиксен налог' } });
+                            currentKm = eV;
+                        } else {
+                            const sV = currentKm;
+                            const br = routeList[idx % routeList.length];
+                            const chosenRoute = (ex.route && ex.route.trim()) ? ex.route.trim() : ((routeList.length > 1 && Math.floor(idx / routeList.length) % 2 === 1) ? `${br} (повратна)` : br);
+                            const dk = pickDailyKm(idx, sV, chosenRoute), eV = sV + dk;
+                            generated.push({ action: 'existing_updated', statusLabel: 'Постоечки (дотеран)', key: slot.key, dayName: slot.dayName, payload: { ...ex, driver: ex.driver || defaultDriver, route: chosenRoute, cost: (ex.cost !== undefined && ex.cost !== null && String(ex.cost).trim() !== '') ? String(ex.cost) : tollCost, startKm: String(sV), endKm: String(eV), drivenKm: String(dk), endKmSource: this.estimateRouteKm(chosenRoute, plate) ? 'По релација' : (targetEndKm !== null ? 'Дотеран до цел' : 'Дотеран налог') } });
+                            currentKm = eV;
+                        }
+                    } else {
+                        const sV = currentKm, br = routeList[newSeedIdx % routeList.length];
+                        const chosenRoute = (routeList.length > 1 && Math.floor(newSeedIdx / routeList.length) % 2 === 1) ? `${br} (повратна)` : br;
+                        const dk = pickDailyKm(idx, sV, chosenRoute), eV = sV + dk;
+                        const wn = this.formatWaybillSeed(seed, newSeedIdx++);
+                        generated.push({ action: 'new_created', statusLabel: 'Нов налог', key: null, dayName: slot.dayName, payload: { vehicle: plate, driver: defaultDriver, waybill: wn, route: chosenRoute, cost: tollCost, date: slot.date, startKm: String(sV), endKm: String(eV), drivenKm: String(dk), endKmSource: this.estimateRouteKm(chosenRoute, plate) ? 'По релација' : (targetEndKm !== null ? 'Целна крајна км' : 'Авто период') } });
+                        currentKm = eV;
+                    }
+                });
+                return generated;
+            },
+
+            previewBulkWaybills() {
+                const list = this.buildBulkWaybillsList(); if (!list) return;
+                this.bulkPreviewList = list;
+                const first = list[0].payload, last = list[list.length - 1].payload;
+                document.getElementById('bulkPreviewSummary').innerText = `Ставки: ${list.length} | Почетна: ${Number(first.startKm).toLocaleString()} км → Крајна: ${Number(last.endKm).toLocaleString()} км (+${(Number(last.endKm) - Number(first.startKm)).toLocaleString()} км)`;
+                document.getElementById('bulkPreviewBody').innerHTML = list.map(item => {
+                    const p = item.payload, bc = item.action === 'existing_fixed' ? 'bg-blue-950/70 text-blue-300 border-blue-500/40' : (item.action === 'existing_updated' ? 'bg-emerald-950/70 text-emerald-300 border-emerald-500/40' : 'bg-pink-950/70 text-pink-300 border-pink-500/40');
+                    return `<tr class="border-b border-slate-800/40"><td class="py-1.5 px-2"><span class="border px-2 py-0.5 rounded text-[11px] font-bold ${bc}">${item.statusLabel}</span></td><td class="py-1.5 px-2 font-bold text-white">${p.waybill || '-'}</td><td class="py-1.5 px-2">${p.date}</td><td class="py-1.5 px-2 text-slate-400">${item.dayName}</td><td class="py-1.5 px-2">${p.route || '-'}</td><td class="py-1.5 px-2 text-amber-300">${Number(p.cost || 0) > 0 ? Number(p.cost).toLocaleString() + ' д.' : '0'}</td><td class="py-1.5 px-2">${Number(p.startKm || 0).toLocaleString()}</td><td class="py-1.5 px-2">${Number(p.endKm || 0).toLocaleString()}</td><td class="py-1.5 px-2 text-emerald-400 font-bold">+${Number(p.drivenKm || 0).toLocaleString()}</td></tr>`;
+                }).join('');
+                document.getElementById('bulkPreviewContainer').classList.remove('hidden');
+            },
+
+            saveBulkWaybills() {
+                const list = this.bulkPreviewList.length > 0 ? this.bulkPreviewList : this.buildBulkWaybillsList();
+                if (!list || list.length === 0) return;
+                const last = list[list.length - 1].payload, uc = list.filter(x => x.action === 'existing_updated').length, nc = list.filter(x => x.action === 'new_created').length;
+                if (!confirm(`Зачувај промени за ${last.vehicle} (Дотерани: ${uc}, Нови: ${nc})?`)) return;
+                this.saveVehicleWaybillProfile(false);
+                const updates = {};
+                list.forEach(item => {
+                    if (item.action === 'new_created') updates[`tolls/${db.ref('tolls').push().key}`] = item.payload;
+                    else if (item.action === 'existing_updated' && item.key) updates[`tolls/${item.key}`] = item.payload;
+                });
+                db.ref().update(updates).then(() => { this.syncVehicleKmIfHigher(last.vehicle, last.endKm); this.closeBulkWaybillModal(); alert('Успешно зачувано!'); });
+            },
+
+            getNextWaybillNumberForVehicle(plate) {
+                if (!plate) return '';
+                let maxNum = 0, bestPrefix = '', bestPad = 0;
+                Object.values(this.allTollsData || {}).filter(t => (t?.vehicle || '') === plate).forEach(t => {
+                    const m = String(t?.waybill || '').trim().match(/^(.*?)(\d+)$/);
+                    if (m) { const n = parseInt(m[2], 10); if (!Number.isNaN(n) && n >= maxNum) { maxNum = n; bestPrefix = m[1] || ''; bestPad = m[2].length; } }
+                });
+                if (maxNum === 0) return '1';
+                const ns = String(maxNum + 1);
+                return `${bestPrefix}${bestPad > 1 ? ns.padStart(bestPad, '0') : ns}`;
+            },
+
+            applyNextWaybillNumber(force = false) {
+                if (document.getElementById('editTollKey')?.value && !force) return;
+                const plate = document.getElementById('tVehicle')?.value || '', el = document.getElementById('tWaybill');
+                if (el) el.value = plate ? ((force || !el.value.trim()) ? this.getNextWaybillNumberForVehicle(plate) : el.value) : '';
+            },
+
+            onWaybillVehicleChange() {
+                const editKey = document.getElementById('editTollKey')?.value || '', plate = document.getElementById('tVehicle')?.value || '';
+                if (!editKey) {
+                    const el = document.getElementById('tWaybill'); if (el) el.value = plate ? this.getNextWaybillNumberForVehicle(plate) : '';
+                    const drv = document.getElementById('tDriver'), defDrv = this.vehiclesMap[plate]?.driver || ''; if (drv && defDrv) drv.value = defDrv;
+                    const routes = this.parseRoutesList(this.waybillProfilesData?.[this.sanitizeProfileKey(plate)]?.routes || ''), rEl = document.getElementById('tRoute');
+                    if (rEl && routes.length > 0 && !rEl.value.trim()) rEl.value = routes[0];
+                }
+                this.onWaybillContextChange();
+            },
+
+            onWaybillRouteInput() {
+                const plate = document.getElementById('tVehicle')?.value || '';
+                const routeVal = document.getElementById('tRoute')?.value || '';
+                const sNum = parseFloat(document.getElementById('tStartKm')?.value) || 0;
+                const eEl = document.getElementById('tEndKm');
+                const estKm = this.estimateRouteKm(routeVal, plate);
+                if (estKm && estKm > 0 && eEl && (!eEl.value || parseFloat(eEl.value) === 0 || parseFloat(eEl.value) <= sNum)) {
+                    if (sNum > 0) eEl.value = String(Math.round(sNum + estKm));
+                }
+                this.calculateWaybillKm();
+            },
+
+            openWaybillPrintModal(key) {
+                const t = this.allTollsData?.[key]; if (!t) return;
+                const vInfo = this.vehiclesMap[t.vehicle] || {}, sN = parseFloat(t.startKm), eN = parseFloat(t.endKm);
+                const driven = t.drivenKm ? Number(t.drivenKm) : ((!Number.isNaN(sN) && !Number.isNaN(eN) && eN >= sN) ? (eN - sN) : 0);
+                document.getElementById('waybillPrintContent').innerHTML = `
+                    <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+                        <div><div class="text-xs font-extrabold uppercase text-pink-600">САРА ФЕШН • ВОЗЕН ПАРК</div><h2 class="text-2xl font-black text-slate-900 mt-0.5">ПАТЕН НАЛОГ бр. ${t.waybill || '-'}</h2></div>
+                        <div class="text-right text-sm"><div><b>Датум:</b> ${t.date || '-'}</div><div class="text-slate-500 text-xs mt-0.5">Испечатено: ${new Date().toLocaleDateString('mk-MK')}</div></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <div><span class="text-slate-500 block text-xs">Возило:</span><b class="text-slate-900">${vInfo.model ? `${vInfo.model} (${t.vehicle})` : (t.vehicle || '-')}</b></div>
+                        <div><span class="text-slate-500 block text-xs">Возач:</span><b class="text-slate-900">${t.driver || '-'}</b></div>
+                        <div class="sm:col-span-2"><span class="text-slate-500 block text-xs">Релација:</span><b class="text-slate-900">${t.route || '-'}</b></div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                        <div class="border border-slate-200 rounded-lg p-3"><span class="text-slate-500 block text-xs">Почетна км</span><b class="text-base">${t.startKm ? Number(t.startKm).toLocaleString() + ' км' : '-'}</b></div>
+                        <div class="border border-slate-200 rounded-lg p-3"><span class="text-slate-500 block text-xs">Крајна км</span><b class="text-base">${t.endKm ? Number(t.endKm).toLocaleString() + ' км' : '-'}</b></div>
+                        <div class="border border-slate-200 rounded-lg p-3"><span class="text-slate-500 block text-xs">Поминати км</span><b class="text-base">${driven > 0 ? driven.toLocaleString() + ' км' : '-'}</b></div>
+                        <div class="border border-slate-200 rounded-lg p-3 bg-pink-50"><span class="text-slate-600 block text-xs">Патарина</span><b class="text-pink-700 text-base">${Number(t.cost || 0).toLocaleString()} ден.</b></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-8 pt-10 text-xs text-slate-600"><div class="border-t border-slate-400 pt-2 text-center">Потпис на возач</div><div class="border-t border-slate-400 pt-2 text-center">Овластено лице</div></div>`;
+                document.getElementById('waybillPrintModal').classList.remove('hidden');
+            },
+
+            closeWaybillPrintModal() { document.getElementById('waybillPrintModal').classList.add('hidden'); },
+
+            getFuelReadingsForVehicle(plate) {
+                return Object.entries(this.allFuelData || {}).filter(([, f]) => f.vehicle === plate).map(([key, f]) => {
+                    const km = parseFloat(f.km);
+                    return { key, date: f.date || '', km: !Number.isNaN(km) && km > 0 ? km : null, liters: f.liters || '', cost: f.cost || '', driver: f.driver || '' };
+                }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.km || 0) - (a.km || 0));
+            },
+
+            findNextFuelAfterOrOn(plate, dateStr, minKm = 0) {
+                return this.getFuelReadingsForVehicle(plate).filter(r => r.km !== null).sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.km - b.km).find(r => (!dateStr || !r.date || r.date >= dateStr) && (!(minKm > 0) || r.km >= minKm)) || null;
+            },
+
+            getLatestKnownKmForVehicle(plate, beforeDate = '', excludeWaybillKey = '') {
+                let best = null;
+                const consider = (kmVal, dateVal, src) => {
+                    const num = parseFloat(kmVal);
+                    if (Number.isNaN(num) || num <= 0 || (beforeDate && dateVal && dateVal > beforeDate)) return;
+                    if (!best || (dateVal || '').localeCompare(best.date || '') > 0 || ((dateVal || '') === (best.date || '') && num > best.km)) best = { km: num, date: dateVal || '', source: src };
+                };
+                Object.values(this.allFuelData || {}).forEach(f => { if (f.vehicle === plate) consider(f.km, f.date, `Гориво (${f.date || '-'})`); });
+                Object.values(this.allServicesData || {}).forEach(s => { if (s.vehicle === plate) consider(s.km, s.date, `Сервис (${s.date || '-'})`); });
+                Object.entries(this.allTollsData || {}).forEach(([k, t]) => { if (k !== excludeWaybillKey && t.vehicle === plate) consider(t.endKm || t.startKm, t.date, `Налог ${t.waybill || '#'}`); });
+                return best;
+            },
+
+            autoFillAllWaybillGaps() {
+                if (this.isSyncingWaybillGaps) return;
+                const keys = Object.keys(this.allTollsData || {}); if (keys.length === 0) return;
+                const byVeh = {};
+                keys.forEach(k => { const t = this.allTollsData[k]; if (t?.vehicle) { if (!byVeh[t.vehicle]) byVeh[t.vehicle] = []; byVeh[t.vehicle].push({ key: k, ...t }); } });
+                const updates = {};
+                Object.entries(byVeh).forEach(([plate, list]) => {
+                    list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+                    let rolling = 0;
+                    list.forEach((item, idx) => {
+                        let sKm = parseFloat(item.startKm), eKm = parseFloat(item.endKm), chg = false, src = item.endKmSource || '';
+                        if (Number.isNaN(sKm) || sKm <= 0) {
+                            if (rolling > 0) { sKm = rolling; chg = true; }
+                            else { const p = this.getLatestKnownKmForVehicle(plate, item.date || '', item.key); if (p && p.km > 0) { sKm = p.km; chg = true; } }
+                        }
+                        if (Number.isNaN(eKm) || eKm <= 0) {
+                            const routeEst = this.estimateRouteKm(item.route, plate);
+                            if (routeEst && routeEst > 0 && !Number.isNaN(sKm) && sKm > 0) {
+                                eKm = sKm + routeEst;
+                                src = 'По релација';
+                                chg = true;
+                            } else {
+                                const nf = this.findNextFuelAfterOrOn(plate, item.date || '', !Number.isNaN(sKm) ? sKm : 0);
+                                if (nf && nf.km > 0) { eKm = nf.km; src = `Гориво (${nf.date || '-'})`; chg = true; }
+                                else if (idx + 1 < list.length) { const ns = parseFloat(list[idx + 1].startKm); if (!Number.isNaN(ns) && ns > 0 && (Number.isNaN(sKm) || ns >= sKm)) { eKm = ns; src = 'Следен налог'; chg = true; } }
+                            }
+                        }
+                        if (!Number.isNaN(eKm) && eKm > 0) rolling = Math.max(rolling, eKm); else if (!Number.isNaN(sKm) && sKm > 0) rolling = Math.max(rolling, sKm);
+                        if (chg) {
+                            updates[`tolls/${item.key}/startKm`] = !Number.isNaN(sKm) && sKm > 0 ? String(sKm) : '';
+                            updates[`tolls/${item.key}/endKm`] = !Number.isNaN(eKm) && eKm > 0 ? String(eKm) : '';
+                            updates[`tolls/${item.key}/drivenKm`] = (!Number.isNaN(sKm) && !Number.isNaN(eKm) && eKm >= sKm) ? String(eKm - sKm) : '';
+                            if (src) updates[`tolls/${item.key}/endKmSource`] = src;
+                        }
+                    });
+                });
+                if (Object.keys(updates).length > 0) { this.isSyncingWaybillGaps = true; db.ref().update(updates).finally(() => { this.isSyncingWaybillGaps = false; }); }
+            },
+
+            findMatchingWaybillsForFuel(plate, dateStr) { return (!plate || !dateStr) ? [] : Object.values(this.allTollsData || {}).filter(t => t.vehicle === plate && t.date === dateStr); },
+
+            onFuelContextChange() {
+                const plate = document.getElementById('fVehicle')?.value || '', ds = document.getElementById('fDate')?.value || '', h = document.getElementById('fuelMatchedWaybillHint');
+                if (!h) return;
+                if (!plate || !ds) { h.innerHTML = 'Избери возило и датум за автоматско совпаѓање со патен налог.'; return; }
+                const m = this.findMatchingWaybillsForFuel(plate, ds);
+                if (m.length > 0) h.innerHTML = `<i class="fa-solid fa-link text-pink-400 mr-1"></i> Поврзан налог на ${ds}: ${m.map(x => `<b>${x.waybill || 'Без бр.'}</b> (${x.route || '-'})`).join(', ')}`;
+                else { const l = this.getLatestKnownKmForVehicle(plate, ds); h.innerHTML = l ? `Последна позната км: <b>${l.km.toLocaleString()} км</b> (${l.source})` : `Нема патен налог на ${ds}.`; }
+            },
+
+            onWaybillContextChange() {
+                const editKey = document.getElementById('editTollKey')?.value || '', plate = document.getElementById('tVehicle')?.value || '', ds = document.getElementById('tDate')?.value || '';
+                const si = document.getElementById('tStartKm'), ei = document.getElementById('tEndKm'), rEl = document.getElementById('tRoute'), h = document.getElementById('waybillKmHint');
+                if (!editKey) this.applyNextWaybillNumber(false);
+                if (!plate) { this.calculateWaybillKm(); return; }
+                const latest = this.getLatestKnownKmForVehicle(plate, ds, editKey);
+                if (!editKey && si && latest) si.value = latest.km;
+                const sNum = parseFloat(si?.value) || (latest ? latest.km : 0);
+                const routeEst = this.estimateRouteKm(rEl?.value || '', plate);
+                if (!editKey && ei && (!ei.value || parseFloat(ei.value) <= sNum)) {
+                    if (routeEst && routeEst > 0 && sNum > 0) ei.value = String(Math.round(sNum + routeEst));
+                    else {
+                        const nf = this.findNextFuelAfterOrOn(plate, ds, sNum);
+                        if (nf && nf.km > sNum) ei.value = nf.km;
+                    }
+                }
+                if (h && latest) {
+                    const routeInfo = routeEst ? ` • Релација: ~${routeEst} км` : '';
+                    h.innerHTML = `Последна км (${plate}): <b class="text-white">${latest.km.toLocaleString()} км</b> (${latest.source})${routeInfo}`;
+                }
+                this.calculateWaybillKm();
+            },
+
+            fillEndKmFromFuel() {
+                const plate = document.getElementById('tVehicle')?.value || '', ds = document.getElementById('tDate')?.value || '', sNum = parseFloat(document.getElementById('tStartKm')?.value) || 0;
+                if (!plate) { alert('Прво избери возило!'); return; }
+                const fr = this.getFuelReadingsForVehicle(plate).filter(r => r.km !== null);
+                if (fr.length === 0) { alert('Нема точење гориво за ова возило!'); return; }
+                document.getElementById('tEndKm').value = (this.findNextFuelAfterOrOn(plate, ds, sNum) || fr[0]).km;
+                this.calculateWaybillKm();
+            },
+
+            calculateWaybillKm() {
+                const s = parseFloat(document.getElementById('tStartKm')?.value), e = parseFloat(document.getElementById('tEndKm')?.value), el = document.getElementById('tDrivenKm');
+                if (el) el.value = (!Number.isNaN(s) && !Number.isNaN(e) && e > 0) ? `${(e - s).toLocaleString()} км` : '';
+            },
+
+            getVehicleServiceStatus(plate, curKmInput) {
+                const curKm = parseFloat(curKmInput), srv = Object.values(this.allServicesData || {}).filter(s => s.vehicle === plate && parseFloat(s.nextKm) > 0).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                if (srv.length === 0 || Number.isNaN(curKm)) return null;
+                const nextKm = parseFloat(srv[0].nextKm), remainingKm = nextKm - curKm;
+                return { level: remainingKm <= 0 ? 'overdue' : (remainingKm <= this.SERVICE_ALERT_KM ? 'due_soon' : 'ok'), nextKm, remainingKm };
+            },
+
+            updateServiceNotifications() {
+                const alerts = [];
+                Object.keys(this.allVehiclesData || {}).forEach(k => {
+                    const v = this.allVehiclesData[k]; if (!v?.plate) return;
+                    const st = this.getVehicleServiceStatus(v.plate, v.km);
+                    if (st && (st.level === 'due_soon' || st.level === 'overdue')) alerts.push({ model: v.model, plate: v.plate, currentKm: parseFloat(v.km) || 0, ...st });
+                });
+                const cnt = document.getElementById('statServiceAlerts'), ban = document.getElementById('serviceAlertBanner'), lst = document.getElementById('serviceAlertList');
+                if (cnt) cnt.innerText = String(alerts.length);
+                if (!ban || !lst) return;
+                if (alerts.length === 0) { ban.classList.add('hidden'); lst.innerHTML = ''; return; }
+                ban.classList.remove('hidden');
+                lst.innerHTML = alerts.map(a => `<div class="border ${a.level === 'overdue' ? 'bg-red-950/60 border-red-500/50 text-red-200' : 'bg-slate-900/90 border-amber-500/40 text-amber-200'} rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2"><div><span class="font-bold text-white">${a.model} (${a.plate})</span> • Моментално: ${a.currentKm.toLocaleString()} км / Сервис: ${Math.round(a.nextKm).toLocaleString()} км</div><span class="font-bold shrink-0 ${a.level === 'overdue' ? 'text-red-400' : 'text-amber-400'}">${a.level === 'overdue' ? 'НАДМИНАТ!' : 'Уште ' + Math.round(a.remainingKm).toLocaleString() + ' км'}</span></div>`).join('');
+            },
+
+            syncVehicleKmIfHigher(plate, kmVal) {
+                const nk = parseFloat(kmVal); if (!plate || Number.isNaN(nk) || nk <= 0) return;
+                const fk = Object.keys(this.allVehiclesData || {}).find(k => (this.allVehiclesData[k]?.plate || '') === plate);
+                if (fk && nk > (parseFloat(this.allVehiclesData[fk]?.km) || 0)) db.ref('vehicles/' + fk + '/km').set(String(nk));
+            },
+
+            openServiceModal(editKey = null) {
+                document.getElementById('serviceModal').classList.remove('hidden');
+                document.getElementById('serviceRowsBody').innerHTML = ''; document.getElementById('modalEditServiceKey').value = '';
+                if (editKey) {
+                    document.getElementById('serviceModalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-pink-600 mr-1.5"></i> Измени Сервис / Фактура`;
+                    document.getElementById('modalEditServiceKey').value = editKey;
+                    db.ref('service/' + editKey).once('value').then(snap => {
+                        const s = snap.val(); if (!s) return;
+                        document.getElementById('modalSVehicle').value = s.vehicle || ''; document.getElementById('modalSDate').value = s.date || '';
+                        document.getElementById('modalTotalInvoice').value = s.totalInvoice || s.cost || ''; document.getElementById('modalSKm').value = s.km || '';
+                        document.getElementById('modalSNextKm').value = s.nextKm || '';
+                        if (Array.isArray(s.items)) s.items.forEach(i => this.addServiceRow(i.desc, i.cost));
+                    });
+                } else {
+                    document.getElementById('serviceModalTitle').innerHTML = `<i class="fa-solid fa-screwdriver-wrench text-pink-600 mr-1.5"></i> Нов Сервис - Внеси Фактура и Делови`;
+                    document.getElementById('modalSDate').value = new Date().toISOString().split('T')[0];
+                    ['modalTotalInvoice', 'modalSKm', 'modalSNextKm'].forEach(id => document.getElementById(id).value = '');
+                    this.addServiceRow();
+                }
+            },
+
+            closeServiceModal() { document.getElementById('serviceModal').classList.add('hidden'); },
+
+            addServiceRow(descVal = '', costVal = '') {
+                const rowId = 'srow_' + Date.now() + Math.random().toString(36).substring(2, 5), tr = document.createElement('tr');
+                tr.id = rowId; tr.className = 'border-b border-slate-900';
+                tr.innerHTML = `<td class="py-2 px-2"><input type="text" placeholder="на пр. Ламела, Масло..." value="${this.escapeJsArg(descVal)}" class="service-desc w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white text-sm"></td><td class="py-2 px-2"><input type="number" placeholder="0" value="${this.escapeJsArg(costVal)}" class="service-cost w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-white text-sm"></td><td class="py-2 px-2 text-right"><button type="button" onclick="document.getElementById('${rowId}').remove()" class="text-red-400 px-2 py-1"><i class="fa-solid fa-trash"></i></button></td>`;
+                document.getElementById('serviceRowsBody').appendChild(tr);
+            },
+
+            saveModalServices() {
+                const editKey = document.getElementById('modalEditServiceKey').value, vehicle = document.getElementById('modalSVehicle').value;
+                const date = document.getElementById('modalSDate').value, totalInvoice = Number(document.getElementById('modalTotalInvoice').value) || 0;
+                const km = document.getElementById('modalSKm').value.trim(), nextKm = document.getElementById('modalSNextKm').value.trim();
+                if (!vehicle || !date || totalInvoice <= 0) { alert('Избери возило, датум и внеси сума!'); return; }
+                const items = [];
+                document.querySelectorAll('#serviceRowsBody tr').forEach(tr => { const desc = tr.querySelector('.service-desc').value.trim(), cost = Number(tr.querySelector('.service-cost').value) || 0; if (desc) items.push({ desc, cost }); });
+                const payload = { vehicle, date, km, nextKm, totalInvoice, items };
+                if (editKey) db.ref('service/' + editKey).set(payload); else db.ref('service').push(payload);
+                this.syncVehicleKmIfHigher(vehicle, km); this.closeServiceModal(); alert('Сервисот е зачуван!');
+            },
+
+            resetServiceFilter() { ['filterSVehicle', 'filterSPart', 'filterSStartDate', 'filterSEndDate'].forEach(id => document.getElementById(id).value = ''); this.renderServicesTable(); },
+
+            getFilteredServiceEntries() {
+                const data = this.allServicesData || {}, fVeh = (document.getElementById('filterSVehicle')?.value || '').trim();
+                const fPart = (document.getElementById('filterSPart')?.value || '').trim().toLowerCase(), fStart = document.getElementById('filterSStartDate')?.value || '', fEnd = document.getElementById('filterSEndDate')?.value || '';
+                const isFiltering = Boolean(fVeh || fPart || fStart || fEnd), entries = [];
+                let matchedInvoicesCost = 0;
+                Object.keys(data).forEach(key => {
+                    const s = data[key];
+                    if ((fVeh && s.vehicle !== fVeh) || (fStart && (!s.date || s.date < fStart)) || (fEnd && (!s.date || s.date > fEnd))) return;
+                    let matchingItems = [];
+                    if (Array.isArray(s.items) && s.items.length > 0) {
+                        if (fPart) { matchingItems = s.items.filter(i => (i.desc || '').toLowerCase().includes(fPart)); if (matchingItems.length === 0) return; }
+                        else matchingItems = s.items;
+                    } else if (fPart) return;
+                    const totalInv = Number(s.totalInvoice || s.cost) || 0; matchedInvoicesCost += totalInv;
+                    const vInfo = this.vehiclesMap[s.vehicle];
+                    entries.push({ key, s, matchingItems, totalInv, vehicleLabel: vInfo ? `${vInfo.model} (${vInfo.plate})` : (s.vehicle || '-') });
+                });
+                entries.sort((a, b) => (b.s.date || '').localeCompare(a.s.date || ''));
+                return { entries, isFiltering, fVeh, fPart, fStart, fEnd, matchedInvoicesCost };
+            },
+
+            openServiceFilterModal() {
+                const info = this.getFilteredServiceEntries();
+                document.getElementById('serviceFilterModalTitle').innerHTML = info.fPart ? `<i class="fa-solid fa-list-check text-pink-600 mr-1.5"></i> Извештај за дел: „${info.fPart}“` : `<i class="fa-solid fa-list-check text-pink-600 mr-1.5"></i> Издвоен Преглед на Сервиси`;
+                document.getElementById('serviceFilterModalSubtitle').innerText = `${info.fVeh || 'Сите возила'} | ${info.fStart || 'почеток'} – ${info.fEnd || 'денес'}`;
+                document.getElementById('serviceFilterModalSummary').innerText = `Пронајдени сервиси: ${info.entries.length} | Вкупно фактури: ${info.matchedInvoicesCost.toLocaleString()} ден.`;
+                document.getElementById('serviceFilterModalBody').innerHTML = info.entries.map(({ s, matchingItems, totalInv, vehicleLabel }) => {
+                    const pt = matchingItems.length > 0 ? matchingItems.map(i => `${i.desc} (${i.cost} ден.)`).join(', ') : `Фактура: ${totalInv.toLocaleString()} ден.`;
+                    return `<div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex justify-between items-center gap-2"><div><div class="font-bold text-white">${vehicleLabel}</div><div class="text-pink-400 text-sm">${pt}</div><div class="text-xs text-slate-300">Датум: ${s.date || '-'} | Км: ${s.km || '-'}</div></div><div class="font-bold text-white">${totalInv.toLocaleString()} ден.</div></div>`;
+                }).join('') || '<p class="text-slate-400 text-center py-4">Нема резултати.</p>';
+                document.getElementById('serviceFilterModal').classList.remove('hidden');
+            },
+
+            closeServiceFilterModal() { document.getElementById('serviceFilterModal').classList.add('hidden'); },
+
+            renderServicesTable() {
+                const info = this.getFilteredServiceEntries(), tbody = document.getElementById('serviceTableBody'), sumEl = document.getElementById('serviceFilterSummary');
+                tbody.innerHTML = '';
+                if (!this.allServicesData || Object.keys(this.allServicesData).length === 0) { tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Нема сервиси.</td></tr>`; return; }
+                info.entries.forEach(({ key, s, totalInv }) => {
+                    const itemsHtml = (Array.isArray(s.items) && s.items.length > 0) ? s.items.map(i => `<span class="bg-slate-800 px-2.5 py-1 rounded mr-1 text-xs inline-block mb-1">${i.desc}: <b class="text-pink-400">${i.cost}д.</b></span>`).join('') : '<span class="text-slate-400">Само фактура</span>';
+                    tbody.innerHTML += `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-3 px-3 text-slate-300">${s.date || '-'}</td><td class="py-3 px-3 font-medium text-white">${s.vehicle}</td><td class="py-3 px-3">${itemsHtml}</td><td class="py-3 px-3 text-pink-400 font-bold">${totalInv.toLocaleString()} ден.</td><td class="py-3 px-3">${s.km ? Number(s.km).toLocaleString() + ' км' : '-'}</td><td class="py-3 px-3 text-emerald-400">${s.nextKm ? Number(s.nextKm).toLocaleString() + ' км' : '-'}</td><td class="py-3 px-3 text-right space-x-1"><button type="button" onclick="app.openServiceModal('${this.escapeJsArg(key)}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('service', '${this.escapeJsArg(key)}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                });
+                if (sumEl) sumEl.innerText = info.isFiltering ? `Пронајдено: ${info.entries.length} сервиси | Вкупно: ${info.matchedInvoicesCost.toLocaleString()} ден.` : '';
+            },
+
+            renderVehiclesTable() {
+                const data = this.allVehiclesData || {}, tbody = document.getElementById('vehiclesTableBody');
+                tbody.innerHTML = '';
+                if (Object.keys(data).length === 0) { tbody.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-slate-400">Нема внесено возила.</td></tr>`; return; }
+                const today = new Date(), fmtDateBadge = ds => {
+                    if (!ds) return 'Нема';
+                    const diff = Math.ceil((new Date(ds) - today) / 86400000);
+                    return diff < 0 ? `<span class="text-red-400 font-bold">${ds} (Истечено!)</span>` : (diff <= 30 ? `<span class="text-amber-400 font-bold">${ds} (${diff} д.)</span>` : `<span class="text-emerald-400">${ds}</span>`);
+                };
+                Object.keys(data).forEach(key => {
+                    const v = data[key], srv = this.getVehicleServiceStatus(v.plate, v.km);
+                    const srvBadge = srv ? (srv.level === 'overdue' ? `<span class="text-red-400 font-bold">Пробиен!</span>` : (srv.level === 'due_soon' ? `<span class="text-amber-400 font-bold">Уште ${Math.round(srv.remainingKm).toLocaleString()} км</span>` : `<span class="text-emerald-400 text-xs">За ${Math.round(srv.remainingKm).toLocaleString()} км</span>`)) : '<span class="text-slate-400">-</span>';
+                    tbody.innerHTML += `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-3 px-3 font-medium text-white">${v.model}</td><td class="py-3 px-3">${v.plate}</td><td class="py-3 px-3">${v.driver || '-'}</td><td class="py-3 px-3">${v.km ? Number(v.km).toLocaleString() + ' км' : '-'}</td><td class="py-3 px-3">${srvBadge}</td><td class="py-3 px-3">${fmtDateBadge(v.regDate)}</td><td class="py-3 px-3">${fmtDateBadge(v.docDate)}</td><td class="py-3 px-3 text-right space-x-1"><button type="button" onclick="app.editVehicle('${this.escapeJsArg(key)}', '${this.escapeJsArg(v.model)}', '${this.escapeJsArg(v.plate)}', '${this.escapeJsArg(v.driver || '')}', '${this.escapeJsArg(v.km || '')}', '${this.escapeJsArg(v.regDate || '')}', '${this.escapeJsArg(v.docDate || '')}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('vehicles', '${this.escapeJsArg(key)}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                });
+            },
+
+            saveVehicle() {
+                const editKey = document.getElementById('editVehicleKey').value, model = document.getElementById('vModel').value.trim(), plate = document.getElementById('vPlate').value.trim();
+                const driver = document.getElementById('vDriver').value.trim(), km = document.getElementById('vKm').value.trim(), regDate = document.getElementById('vRegDate').value.trim(), docDate = document.getElementById('vDocDate').value.trim();
+                if (!model || !plate) { alert('Внеси модел и таблички!'); return; }
+                const payload = { model, plate, driver, km, regDate, docDate };
+                if (editKey) { db.ref('vehicles/' + editKey).set(payload); this.cancelVehicleEdit(); } else db.ref('vehicles').push(payload);
+                ['vModel', 'vPlate', 'vDriver', 'vKm', 'vRegDate', 'vDocDate'].forEach(id => document.getElementById(id).value = '');
+                alert('Возилото е зачувано!');
+            },
+
+            editVehicle(key, model, plate, driver, km, regDate, docDate) {
+                document.getElementById('editVehicleKey').value = key; document.getElementById('vModel').value = model; document.getElementById('vPlate').value = plate;
+                document.getElementById('vDriver').value = driver; document.getElementById('vKm').value = km; document.getElementById('vRegDate').value = regDate; document.getElementById('vDocDate').value = docDate;
+                document.getElementById('cancelVehicleEditBtn').classList.remove('hidden');
+            },
+
+            cancelVehicleEdit() { document.getElementById('editVehicleKey').value = ''; document.getElementById('cancelVehicleEditBtn').classList.add('hidden'); },
+
+            calculateFuelCost() {
+                const l = parseFloat(document.getElementById('fLiters').value), p = parseFloat(document.getElementById('fPricePerLiter').value);
+                if (!Number.isNaN(l) && !Number.isNaN(p) && l > 0 && p > 0) document.getElementById('fCost').value = Math.round(l * p * 100) / 100;
+            },
+
+            saveFuel() {
+                const editKey = document.getElementById('editFuelKey').value, date = document.getElementById('fDate').value || new Date().toISOString().split('T')[0];
+                const vehicle = document.getElementById('fVehicle').value, type = document.getElementById('fType').value, liters = document.getElementById('fLiters').value.trim();
+                const pricePerLiter = document.getElementById('fPricePerLiter').value.trim(), cost = document.getElementById('fCost').value.trim(), km = document.getElementById('fKm').value.trim(), driver = document.getElementById('fDriver').value;
+                if (!vehicle || !liters || !cost) { alert('Избери возило и внеси литри и сума!'); return; }
+                const payload = { vehicle, type, liters, pricePerLiter, cost, km, driver, date };
+                if (editKey) { db.ref('fuel/' + editKey).set(payload); this.cancelFuelEdit(); } else db.ref('fuel').push(payload);
+                this.syncVehicleKmIfHigher(vehicle, km);
+                ['fLiters', 'fPricePerLiter', 'fCost', 'fKm'].forEach(id => document.getElementById(id).value = '');
+                alert('Точењето гориво е зачувано!');
+            },
+
+            editFuel(key, date, vehicle, type, liters, pricePerLiter, cost, km, driver) {
+                document.getElementById('editFuelKey').value = key; document.getElementById('fDate').value = date; document.getElementById('fVehicle').value = vehicle;
+                document.getElementById('fType').value = type; document.getElementById('fLiters').value = liters; document.getElementById('fPricePerLiter').value = pricePerLiter;
+                document.getElementById('fCost').value = cost; document.getElementById('fKm').value = km; document.getElementById('fDriver').value = driver;
+                document.getElementById('cancelFuelEditBtn').classList.remove('hidden');
+            },
+
+            cancelFuelEdit() { document.getElementById('editFuelKey').value = ''; document.getElementById('cancelFuelEditBtn').classList.add('hidden'); },
+
+            renderFuelTable() {
+                const data = this.allFuelData, tbody = document.getElementById('fuelTableBody');
+                tbody.innerHTML = '';
+                if (!data || Object.keys(data).length === 0) { tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">Нема точења.</td></tr>`; return; }
+                Object.keys(data).forEach(key => {
+                    const f = data[key], lNum = parseFloat(f.liters), cNum = parseFloat(f.cost);
+                    const up = f.pricePerLiter ? Number(f.pricePerLiter) : (lNum > 0 ? Math.round((cNum / lNum) * 100) / 100 : '-');
+                    const mb = this.findMatchingWaybillsForFuel(f.vehicle, f.date);
+                    const wb = mb.length > 0 ? mb.map(m => `<span class="bg-pink-950/60 border border-pink-500/40 text-pink-300 px-2 py-0.5 rounded text-xs font-semibold">${m.waybill || 'Налог'}</span>`).join(' ') : '-';
+                    tbody.innerHTML += `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-3 px-3 text-slate-300">${f.date || '-'}</td><td class="py-3 px-3 font-medium text-white">${f.vehicle}</td><td class="py-3 px-3">${f.type || 'Дизел'}</td><td class="py-3 px-3">${f.liters} L</td><td class="py-3 px-3">${up} ден.</td><td class="py-3 px-3 text-pink-400 font-bold">${Number(f.cost).toLocaleString()} ден.</td><td class="py-3 px-3">${f.km ? Number(f.km).toLocaleString() + ' км' : '-'}</td><td class="py-3 px-3">${wb}</td><td class="py-3 px-3">${f.driver || '-'}</td><td class="py-3 px-3 text-right space-x-1"><button type="button" onclick="app.editFuel('${this.escapeJsArg(key)}', '${this.escapeJsArg(f.date || '')}', '${this.escapeJsArg(f.vehicle)}', '${this.escapeJsArg(f.type || 'Дизел')}', '${this.escapeJsArg(f.liters)}', '${this.escapeJsArg(f.pricePerLiter || '')}', '${this.escapeJsArg(f.cost)}', '${this.escapeJsArg(f.km || '')}', '${this.escapeJsArg(f.driver || '')}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('fuel', '${this.escapeJsArg(key)}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+                });
+            },
+
+            saveRegCost() {
+                const editKey = document.getElementById('editRegKey').value, vehicle = document.getElementById('regVehicle').value, type = document.getElementById('regType').value;
+                const desc = document.getElementById('regDesc').value.trim(), cost = Number(document.getElementById('regCost').value) || 0, date = document.getElementById('regDate').value || new Date().toISOString().split('T')[0];
+                if (!vehicle || cost <= 0) { alert('Избери возило и внеси сума!'); return; }
+                const payload = { vehicle, type, desc, cost, date };
+                if (editKey) { db.ref('registrations/' + editKey).set(payload); this.cancelRegEdit(); } else db.ref('registrations').push(payload);
+                document.getElementById('regDesc').value = ''; document.getElementById('regCost').value = ''; alert('Трошокот е зачуван!');
+            },
+
+            editRegCost(key, vehicle, type, desc, cost, date) {
+                document.getElementById('editRegKey').value = key; document.getElementById('regVehicle').value = vehicle; document.getElementById('regType').value = type;
+                document.getElementById('regDesc').value = desc; document.getElementById('regCost').value = cost; document.getElementById('regDate').value = date;
+                document.getElementById('cancelRegEditBtn').classList.remove('hidden');
+            },
+
+            cancelRegEdit() { document.getElementById('editRegKey').value = ''; document.getElementById('cancelRegEditBtn').classList.add('hidden'); },
+
+            saveToll() {
+                const editKey = document.getElementById('editTollKey').value, date = document.getElementById('tDate').value || new Date().toISOString().split('T')[0], vehicle = document.getElementById('tVehicle').value, driver = document.getElementById('tDriver').value;
+                let waybill = document.getElementById('tWaybill').value.trim(); if (!editKey && !waybill && vehicle) waybill = this.getNextWaybillNumberForVehicle(vehicle);
+                const route = document.getElementById('tRoute').value.trim(), cost = document.getElementById('tCost').value.trim() || '0';
+                let startKm = document.getElementById('tStartKm').value.trim(), endKm = document.getElementById('tEndKm').value.trim();
+                if (!vehicle) { alert('Избери возило!'); return; }
+
+                let sNum = parseFloat(startKm);
+                if (Number.isNaN(sNum) || sNum <= 0) {
+                    const latest = this.getLatestKnownKmForVehicle(vehicle, date, editKey);
+                    if (latest && latest.km > 0) { sNum = latest.km; startKm = String(sNum); }
+                }
+
+                let eNum = parseFloat(endKm);
+                const routeEst = this.estimateRouteKm(route, vehicle);
+                if ((Number.isNaN(eNum) || eNum <= 0 || (!Number.isNaN(sNum) && sNum > 0 && eNum <= sNum)) && !Number.isNaN(sNum) && sNum > 0) {
+                    if (routeEst && routeEst > 0) { eNum = sNum + routeEst; endKm = String(eNum); }
+                    else {
+                        const nf = this.findNextFuelAfterOrOn(vehicle, date, sNum);
+                        if (nf && nf.km > sNum) { eNum = nf.km; endKm = String(eNum); }
+                    }
+                }
+
+                const drivenKm = (!Number.isNaN(sNum) && !Number.isNaN(eNum) && eNum >= sNum) ? String(eNum - sNum) : '';
+                const payload = { vehicle, driver, waybill, route, cost, date, startKm, endKm, drivenKm };
+                if (editKey) { db.ref('tolls/' + editKey).set(payload); this.cancelTollEdit(); } else db.ref('tolls').push(payload);
+                this.syncVehicleKmIfHigher(vehicle, endKm || startKm);
+                ['tRoute', 'tCost', 'tEndKm', 'tDrivenKm'].forEach(id => document.getElementById(id).value = '');
+                alert('Патниот налог е зачуван!');
+            },
+
+            editToll(key, date, vehicle, driver, waybill, route, cost, startKm = '', endKm = '') {
+                document.getElementById('editTollKey').value = key; document.getElementById('tDate').value = date; document.getElementById('tVehicle').value = vehicle;
+                document.getElementById('tDriver').value = driver; document.getElementById('tWaybill').value = waybill; document.getElementById('tRoute').value = route;
+                document.getElementById('tCost').value = cost; document.getElementById('tStartKm').value = startKm; document.getElementById('tEndKm').value = endKm;
+                this.calculateWaybillKm(); document.getElementById('cancelTollEditBtn').classList.remove('hidden'); this.switchTab('tolls');
+            },
+
+            cancelTollEdit() { document.getElementById('editTollKey').value = ''; document.getElementById('cancelTollEditBtn').classList.add('hidden'); },
+            resetTollFilter() { ['filterTVehicle', 'filterTDriver', 'filterTStartDate', 'filterTEndDate'].forEach(id => document.getElementById(id).value = ''); this.renderTollsTable(); },
+            toggleWaybillCard(cardKey) { if (this.expandedWaybillCards.has(cardKey)) this.expandedWaybillCards.delete(cardKey); else this.expandedWaybillCards.add(cardKey); this.renderTollsTable(); },
+
+            setAllWaybillCardsExpanded(expand) {
+                this.expandedWaybillCards.clear();
+                if (expand) document.querySelectorAll('[data-waybill-card-key]').forEach(el => this.expandedWaybillCards.add(el.dataset.waybillCardKey));
+                this.renderTollsTable();
+            },
+
+            getComputedKmRangeForRow(plate, t, dKm, fallbackStartKm = 0) {
+                let sVal = parseFloat(t.startKm);
+                let eVal = parseFloat(t.endKm);
+                if (Number.isNaN(sVal) || sVal <= 0) {
+                    if (fallbackStartKm > 0) sVal = fallbackStartKm;
+                    else {
+                        const latest = this.getLatestKnownKmForVehicle(plate, t.date || '');
+                        sVal = (latest && latest.km > 0) ? latest.km : 0;
+                    }
+                }
+                if (Number.isNaN(eVal) || eVal <= 0) {
+                    if (sVal > 0 && dKm > 0) eVal = sVal + dKm;
+                    else {
+                        const fuelMatch = this.findNextFuelAfterOrOn(plate, t.date || '', sVal);
+                        if (fuelMatch && fuelMatch.km > 0) eVal = fuelMatch.km;
+                    }
+                }
+                const dispStart = sVal > 0 ? Math.round(sVal) : null;
+                const dispEnd = eVal > 0 ? Math.round(eVal) : null;
+                const nextChainStart = dispEnd || (dispStart && dKm > 0 ? dispStart + dKm : dispStart) || fallbackStartKm;
+                const rangeText = (dispStart && dispEnd) ? `${dispStart.toLocaleString()} → ${dispEnd.toLocaleString()}` : (dispStart ? `${dispStart.toLocaleString()} → -` : '-');
+                return { rangeText, nextChainStart };
+            },
+
+            renderTollsTable() {
+                const data = this.allTollsData || {}, container = document.getElementById('tollsVehicleCardsContainer'), summaryEl = document.getElementById('tollFilterSummary');
+                if (!container) return;
+                const fVeh = (document.getElementById('filterTVehicle')?.value || '').trim(), fDrv = (document.getElementById('filterTDriver')?.value || '').trim();
+                const fStart = document.getElementById('filterTStartDate')?.value || '', fEnd = document.getElementById('filterTEndDate')?.value || '';
+                const grouped = new Map();
+                let filteredSum = 0, filteredDrivenKm = 0, totalEntries = 0;
+
+                Object.keys(data).forEach(key => {
+                    const t = data[key];
+                    if (!t || (fVeh && t.vehicle !== fVeh) || (fDrv && (t.driver || '') !== fDrv) || (fStart && (!t.date || t.date < fStart)) || (fEnd && (!t.date || t.date > fEnd))) return;
+                    const plate = t.vehicle || 'Без таблички', tollAmt = Number(t.cost) || 0, sN = parseFloat(t.startKm), eN = parseFloat(t.endKm);
+                    const estFromRoute = this.estimateRouteKm(t.route, plate);
+                    const dKm = (Number(t.drivenKm) > 0) ? Number(t.drivenKm) : ((!Number.isNaN(sN) && !Number.isNaN(eN) && eN > sN) ? (eN - sN) : (estFromRoute || 0));
+                    totalEntries++; filteredSum += tollAmt; filteredDrivenKm += dKm;
+                    if (!grouped.has(plate)) { const vInfo = this.vehiclesMap[plate] || {}; grouped.set(plate, { plate, model: vInfo.model || plate, driver: vInfo.driver || t.driver || '-', entries: [], sumTolls: 0, sumKm: 0 }); }
+                    const grp = grouped.get(plate); grp.entries.push({ key, t, dKm }); grp.sumTolls += tollAmt; grp.sumKm += dKm;
+                });
+
+                if (summaryEl) summaryEl.innerText = `Возила: ${grouped.size} | Налози: ${totalEntries} | Патарини: ${filteredSum.toLocaleString()} ден. | Поминати: ${filteredDrivenKm.toLocaleString()} км`;
+                if (grouped.size === 0) { container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-400">Нема патни налози за избраниот филтер.</div>`; return; }
+
+                const groupsArr = Array.from(grouped.values()).sort((a, b) => a.model.localeCompare(b.model, 'mk'));
+                if (!this.hasInitializedWaybillCards) { this.hasInitializedWaybillCards = true; if (groupsArr.length === 1) this.expandedWaybillCards.add(groupsArr[0].plate); }
+
+                container.innerHTML = groupsArr.map(grp => {
+                    const chronoEntries = [...grp.entries].sort((a, b) => (a.t.date || '').localeCompare(b.t.date || '') || String(a.t.waybill || '').localeCompare(String(b.t.waybill || '')));
+                    let chainCursor = parseFloat(this.vehiclesMap[grp.plate]?.km) || 0;
+                    const firstDated = chronoEntries.find(e => e.t.date)?.t.date;
+                    if (firstDated) {
+                        const prior = this.getLatestKmBeforeDate(grp.plate, firstDated);
+                        if (prior && prior.km > 0) chainCursor = prior.km;
+                    }
+                    const rangeByKey = {};
+                    chronoEntries.forEach(item => {
+                        const res = this.getComputedKmRangeForRow(grp.plate, item.t, item.dKm, chainCursor);
+                        rangeByKey[item.key] = res.rangeText;
+                        if (res.nextChainStart > 0) chainCursor = res.nextChainStart;
+                    });
+
+                    grp.entries.sort((a, b) => (b.t.date || '').localeCompare(a.t.date || ''));
+                    const isExpanded = this.expandedWaybillCards.has(grp.plate) || groupsArr.length === 1;
+                    const rowsHtml = grp.entries.map(({ key, t, dKm }) => `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">${t.date || '-'}</td><td class="py-2.5 px-3">${t.driver || '-'}</td><td class="py-2.5 px-3 text-pink-300 font-bold whitespace-nowrap">${t.waybill || '-'}</td><td class="py-2.5 px-3">${t.route || '-'}</td><td class="py-2.5 px-3 text-xs text-slate-200 whitespace-nowrap">${rangeByKey[key] || '-'}</td><td class="py-2.5 px-3 text-emerald-400 font-semibold whitespace-nowrap">${dKm > 0 ? dKm.toLocaleString() + ' км' : '-'}</td><td class="py-2.5 px-3 text-pink-400 font-bold whitespace-nowrap">${Number(t.cost || 0).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap"><button type="button" onclick="app.openWaybillPrintModal('${this.escapeJsArg(key)}')" class="text-pink-300 bg-pink-950/40 border border-pink-500/40 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-print"></i></button><button type="button" onclick="app.editToll('${this.escapeJsArg(key)}', '${this.escapeJsArg(t.date || '')}', '${this.escapeJsArg(t.vehicle)}', '${this.escapeJsArg(t.driver || '')}', '${this.escapeJsArg(t.waybill || '')}', '${this.escapeJsArg(t.route || '')}', '${this.escapeJsArg(t.cost)}', '${this.escapeJsArg(t.startKm || '')}', '${this.escapeJsArg(t.endKm || '')}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('tolls', '${this.escapeJsArg(key)}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1 rounded-lg text-xs"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+
+                    return `<div data-waybill-card-key="${this.escapeJsArg(grp.plate)}" class="bg-slate-900 border border-slate-800 hover:border-pink-500/40 rounded-2xl p-4 sm:p-5 space-y-3 transition">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <button type="button" onclick="app.toggleWaybillCard('${this.escapeJsArg(grp.plate)}')" class="flex items-center gap-3 text-left flex-1 min-w-[220px]">
+                                <div class="w-10 h-10 rounded-xl bg-pink-600/20 border border-pink-500/40 flex items-center justify-center text-pink-400 shrink-0"><i class="fa-solid fa-car"></i></div>
+                                <div>
+                                    <div class="text-base sm:text-lg font-black text-white flex items-center gap-2"><span>${grp.model} (${grp.plate})</span><i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs text-pink-400"></i></div>
+                                    <div class="text-xs text-slate-400">Возач: <b class="text-slate-200">${grp.driver}</b> • Налози: <b class="text-white">${grp.entries.length}</b></div>
+                                </div>
+                            </button>
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                                <div class="bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl text-right"><div class="text-[10px] uppercase text-slate-400 font-bold">Поминати км</div><div class="text-sm font-black text-emerald-400">${grp.sumKm.toLocaleString()} км</div></div>
+                                <div class="bg-pink-950/40 border border-pink-500/40 px-3.5 py-2 rounded-xl text-right"><div class="text-[10px] uppercase text-pink-300 font-bold">Патарини</div><div class="text-sm font-black text-white">${grp.sumTolls.toLocaleString()} ден.</div></div>
+                                <button type="button" onclick="app.openBulkWaybillModal('${this.escapeJsArg(grp.plate)}')" class="bg-slate-800 hover:bg-slate-700 border border-pink-500/40 text-pink-300 font-bold px-3 py-2.5 rounded-xl text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
+                            </div>
+                        </div>
+                        <div class="${isExpanded ? '' : 'hidden'} pt-2 border-t border-slate-800 overflow-x-auto">
+                            <table class="w-full text-left text-sm"><thead><tr class="border-b border-slate-800 text-xs uppercase text-slate-400"><th class="py-2 px-3">Датум</th><th class="py-2 px-3">Возач</th><th class="py-2 px-3">Налог бр.</th><th class="py-2 px-3">Релација</th><th class="py-2 px-3">Почетна - крајна км</th><th class="py-2 px-3">Поминати</th><th class="py-2 px-3">Патарина</th><th class="py-2 px-3 text-right">Акции</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+                        </div>
+                    </div>`;
+                }).join('');
+            },
+
+            initData() {
+                const todayStr = new Date().toISOString().split('T')[0];
+                ['fDate', 'tDate'].forEach(id => { if (document.getElementById(id)) document.getElementById(id).value = todayStr; });
+                db.ref('waybillProfiles').on('value', s => { this.waybillProfilesData = s.val() || {}; });
+
+                db.ref('vehicles').on('value', snapshot => {
+                    const data = snapshot.val() || {}; this.allVehiclesData = data; this.vehiclesMap = {};
+                    const selects = ['fVehicle', 'tVehicle', 'bulkVehicle', 'regVehicle', 'modalSVehicle', 'filterSVehicle', 'filterTVehicle'], prev = {};
+                    selects.forEach(id => { const el = document.getElementById(id); if (el) { prev[id] = el.value; el.innerHTML = id.startsWith('filter') ? '<option value="">-- Сите возила --</option>' : '<option value="">-- Избери возило --</option>'; } });
+                    const driversSet = new Set(), today = new Date();
+                    let totalCount = 0, expiringCount = 0;
+                    Object.keys(data).forEach(k => {
+                        totalCount++; const v = data[k]; if (v.plate) this.vehiclesMap[v.plate] = v; if (v.driver) driversSet.add(v.driver);
+                        selects.forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML += `<option value="${this.escapeJsArg(v.plate)}">${v.model} (${v.plate})</option>`; });
+                        if (v.regDate && Math.ceil((new Date(v.regDate) - today) / 86400000) <= 30) expiringCount++;
+                    });
+                    selects.forEach(id => { const el = document.getElementById(id); if (el && prev[id]) el.value = prev[id]; });
+                    ['fDriver', 'tDriver', 'bulkDriver', 'filterTDriver'].forEach(id => {
+                        const el = document.getElementById(id); if (!el) return;
+                        const ov = el.value; el.innerHTML = id.startsWith('filter') ? '<option value="">-- Сите возачи --</option>' : '<option value="">-- Избери возач --</option>';
+                        driversSet.forEach(d => el.innerHTML += `<option value="${this.escapeJsArg(d)}">${d}</option>`); if (ov) el.value = ov;
+                    });
+                    document.getElementById('statTotalVehicles').innerText = totalCount; document.getElementById('statExpiring').innerText = expiringCount;
+                    this.renderVehiclesTable(); this.renderServicesTable(); this.renderTollsTable(); this.updateServiceNotifications(); this.generateDashboardReport();
+                });
+
+                db.ref('fuel').on('value', s => { this.allFuelData = s.val() || {}; this.renderFuelTable(); this.autoFillAllWaybillGaps(); this.generateDashboardReport(); });
+                db.ref('service').on('value', s => { this.allServicesData = s.val() || {}; this.renderVehiclesTable(); this.renderServicesTable(); this.updateServiceNotifications(); this.generateDashboardReport(); });
+
+                db.ref('registrations').on('value', snapshot => {
+                    const data = snapshot.val(), tbody = document.getElementById('regsTableBody'); tbody.innerHTML = '';
+                    if (!data) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Нема внесено регистрации.</td></tr>`; this.generateDashboardReport(); return; }
+                    Object.keys(data).forEach(k => { const r = data[k]; tbody.innerHTML += `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-3 px-3 text-slate-300">${r.date || '-'}</td><td class="py-3 px-3 font-medium text-white">${r.vehicle}</td><td class="py-3 px-3 text-amber-400">${r.type}</td><td class="py-3 px-3">${r.desc || '-'}</td><td class="py-3 px-3 text-pink-400 font-bold">${Number(r.cost).toLocaleString()} ден.</td><td class="py-3 px-3 text-right space-x-1"><button type="button" onclick="app.editRegCost('${this.escapeJsArg(k)}', '${this.escapeJsArg(r.vehicle)}', '${this.escapeJsArg(r.type)}', '${this.escapeJsArg(r.desc || '')}', '${this.escapeJsArg(r.cost)}', '${this.escapeJsArg(r.date || '')}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('registrations', '${this.escapeJsArg(k)}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
+                    this.generateDashboardReport();
+                });
+
+                db.ref('tolls').on('value', snapshot => {
+                    const data = snapshot.val(); this.allTollsData = data || {};
+                    let totalTollsSum = 0; if (data) Object.values(data).forEach(t => totalTollsSum += Number(t.cost) || 0);
+                    document.getElementById('statTotalTolls').innerText = totalTollsSum.toLocaleString() + ' ден.';
+                    this.renderTollsTable(); this.renderFuelTable();
+                    Promise.all([db.ref('fuel').once('value'), db.ref('service').once('value'), db.ref('registrations').once('value')]).then(([fS, sS, rS]) => {
+                        let sAll = 0;
+                        [fS.val(), sS.val(), rS.val()].forEach(obj => { if (obj) Object.values(obj).forEach(x => sAll += Number(x.totalInvoice || x.cost) || 0); });
+                        document.getElementById('statTotalCosts').innerText = (sAll + totalTollsSum).toLocaleString() + ' ден.';
+                    });
+                    this.generateDashboardReport();
+                });
+            },
+
+            removeRecord(path, key) { if (confirm('Дали си сигурен дека сакаш да го избришеш записот?')) db.ref(path + '/' + key).remove(); },
+            toggleVehicleCard(vKey, isChecked) { document.querySelectorAll(`.item-select-${vKey}`).forEach(cb => cb.checked = isChecked); this.calculateSelectedTotal(); },
+            onItemCheckboxChange(vKey) { const items = document.querySelectorAll(`.item-select-${vKey}`), m = document.getElementById(`card-select-${vKey}`); if (m) m.checked = Array.from(items).every(cb => cb.checked); this.calculateSelectedTotal(); },
+            toggleAllSelections(state) { document.querySelectorAll('.dash-card-cb, .dash-item-cb').forEach(cb => cb.checked = state); this.calculateSelectedTotal(); },
+
+            calculateSelectedTotal() {
+                let sum = 0, count = 0;
+                document.querySelectorAll('.dash-item-cb:checked').forEach(cb => { sum += Number(cb.dataset.amount) || 0; count++; });
+                document.getElementById('selectedGrandTotal').innerText = sum.toLocaleString() + ' ден.'; document.getElementById('selectedItemsCount').innerText = `Избрани ставки: ${count}`;
+            },
+
+            shareSelectedItems() {
+                const checked = Array.from(document.querySelectorAll('.dash-item-cb:checked'));
+                if (checked.length === 0) { alert('Прво штиклирај барем една ставка.'); return; }
+                const sDate = document.getElementById('repStartDate')?.value || '', eDate = document.getElementById('repEndDate')?.value || '';
+                const periodLabel = (sDate || eDate) ? `${sDate || 'почеток'} до ${eDate || 'денес'}` : 'Сите датуми';
+                const { fuel, service, registrations, tolls } = this.dashCache, inP = d => (!sDate || (d && d >= sDate)) && (!eDate || (d && d <= eDate));
+                const grouped = new Map(); let grandSum = 0;
+                const emailLines = ['САРА ФЕШН • ВОЗЕН ПАРК', 'Извештај за трошоци по возило', `Период: ${periodLabel}`, '========================================', ''];
+                checked.forEach(cb => {
+                    const plate = cb.dataset.plate || '', vTitle = cb.dataset.vehicleTitle || 'Возило', catType = cb.dataset.categoryType || '', catLabel = cb.dataset.category || 'Ставка', amt = Number(cb.dataset.amount) || 0;
+                    grandSum += amt;
+                    if (!grouped.has(vTitle)) { const vO = this.vehiclesMap[plate] || {}; grouped.set(vTitle, { plate, driver: vO.driver || '-', km: vO.km ? `${Number(vO.km).toLocaleString()} км` : '-', sections: [], subtotal: 0 }); }
+                    const entry = grouped.get(vTitle); entry.subtotal += amt; const rowsHtml = [], textItems = [];
+                    if (catType === 'fuel') Object.values(fuel || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.cost) || 0, desc = `${x.date || '-'} • ${x.type || 'Гориво'} (${x.liters || 0} L)`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    else if (catType === 'service') Object.values(service || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.totalInvoice || x.cost) || 0, parts = Array.isArray(x.items) && x.items.length > 0 ? ` — ${x.items.map(i => `${i.desc} (${i.cost} ден.)`).join(', ')}` : '', desc = `${x.date || '-'} • Сервис${parts}`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    else if (catType === 'regs') Object.values(registrations || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.cost) || 0, desc = `${x.date || '-'} • ${x.type || 'Регистрација'}${x.desc ? ` (${x.desc})` : ''}`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    else if (catType === 'tolls') Object.values(tolls || {}).forEach(x => { if (x.vehicle === plate && inP(x.date)) { const c = Number(x.cost) || 0, desc = `${x.date || '-'} • ${x.route || 'Патарина'}${x.waybill ? ` (Налог #${x.waybill})` : ''}`; rowsHtml.push(`<div class="flex justify-between text-xs py-1 border-b border-slate-800/50 last:border-b-0"><span>${desc}</span><b>${c.toLocaleString()} ден.</b></div>`); textItems.push(`    - ${desc}: ${c.toLocaleString()} ден.`); } });
+                    entry.sections.push({ catLabel, amt, rowsHtml, textItems });
+                });
+                let cardsHtml = '';
+                grouped.forEach((d, vt) => {
+                    emailLines.push(`ВОЗИЛО: ${vt}`, `Возач: ${d.driver} | Километража: ${d.km}`, '----------------------------------------');
+                    d.sections.forEach(s => { emailLines.push(`  [${s.catLabel}] — ${s.amt.toLocaleString()} ден.`); if (s.textItems.length > 0) emailLines.push(...s.textItems); else emailLines.push('    - Нема евидентирани ставки.'); });
+                    emailLines.push(`  Меѓузбир за возило: ${d.subtotal.toLocaleString()} ден.`, '');
+                    cardsHtml += `<div class="bg-slate-900/75 border border-pink-500/35 rounded-2xl p-3.5 space-y-2"><div class="flex justify-between items-center border-b border-pink-500/25 pb-2"><div><b class="text-white text-sm">${vt}</b><div class="text-xs text-slate-300">Возач: ${d.driver} • Км: ${d.km}</div></div><div class="font-extrabold text-pink-300">${d.subtotal.toLocaleString()} ден.</div></div>${d.sections.map(s => `<div class="bg-slate-950/80 rounded-xl p-2.5"><div class="flex justify-between text-xs font-bold text-pink-200 mb-1"><span>${s.catLabel}</span><span>${s.amt.toLocaleString()} ден.</span></div>${s.rowsHtml.join('') || '<div class="text-xs text-slate-500">Нема записи</div>'}</div>`).join('')}</div>`;
+                });
+                emailLines.push('========================================', `ВКУПЕН ИЗНОС: ${grandSum.toLocaleString()} ден.`, 'Сара Фешн • Возен Парк');
+                this.lastShareText = emailLines.join('\n');
+                document.getElementById('shareVisualCard').innerHTML = `<div class="flex justify-between items-center border-b border-pink-500/35 pb-3"><div><div class="text-[11px] uppercase tracking-widest text-pink-400 font-extrabold">САРА ФЕШН • ВОЗЕН ПАРК</div><div class="text-base font-bold text-white">Извештај по Возило и Категории</div></div><span class="text-xs bg-pink-600/25 border border-pink-500/45 text-pink-200 px-3 py-1 rounded-full">${periodLabel}</span></div><div class="space-y-3">${cardsHtml}</div><div class="bg-pink-600/25 border border-pink-500/50 rounded-xl px-4 py-3 flex justify-between items-center"><span class="text-xs font-bold uppercase text-pink-200">Вкупно</span><span class="text-lg font-extrabold text-pink-300">${grandSum.toLocaleString()} ден.</span></div>`;
+                const enc = encodeURIComponent(this.lastShareText), subj = encodeURIComponent(`Сара Фешн - Возен Парк Извештај (${periodLabel})`);
+                document.getElementById('shareCardActions').classList.remove('hidden');
+                document.getElementById('shareGmailBtn').href = `https://mail.google.com/mail/?view=cm&fs=1&su=${subj}&body=${enc}`;
+                document.getElementById('shareViberBtn').href = `viber://forward?text=${enc}`;
+                document.getElementById('shareModal').classList.remove('hidden');
+            },
+
+            copyShareModalText() { if (this.lastShareText) navigator.clipboard.writeText(this.lastShareText).then(() => alert('Текстот е копиран!')); },
+
+            async copyCardImage() {
+                if (!window.html2canvas) return;
+                const canvas = await html2canvas(document.getElementById('shareVisualCard'), { backgroundColor: '#020617', scale: 2 });
+                canvas.toBlob(async blob => { if (!blob) return; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); alert('Сликата е копирана!'); } catch { this.downloadCardImage(); } }, 'image/png');
+            },
+
+            async downloadCardImage() {
+                if (!window.html2canvas) return;
+                const canvas = await html2canvas(document.getElementById('shareVisualCard'), { backgroundColor: '#020617', scale: 2 });
+                const a = document.createElement('a'); a.download = 'sara-fashion-karticka.png'; a.href = canvas.toDataURL('image/png'); a.click();
+            },
+
+            resetDashboardFilters() { document.getElementById('repStartDate').value = ''; document.getElementById('repEndDate').value = ''; document.getElementById('repFuelType').value = 'ALL'; this.generateDashboardReport(); },
+            toggleAnalyticsVehicles(state) { document.querySelectorAll('.analytics-veh-cb').forEach(cb => cb.checked = state); this.updateAnalytics(); },
+
+            updateAnalytics() {
+                const sDate = document.getElementById('repStartDate')?.value || '', eDate = document.getElementById('repEndDate')?.value || '', selType = document.getElementById('repFuelType')?.value || 'ALL';
+                const plates = new Set(Array.from(document.querySelectorAll('.analytics-veh-cb:checked')).map(cb => cb.value)), { vehicles, fuel, service } = this.dashCache;
+                let totalL = 0, totalC = 0; const byT = {};
+                Object.values(fuel || {}).forEach(f => {
+                    if (!plates.has(f.vehicle) || (sDate && (!f.date || f.date < sDate)) || (eDate && (!f.date || f.date > eDate))) return;
+                    const ft = f.type || 'Дизел', l = parseFloat(f.liters) || 0, c = parseFloat(f.cost) || 0;
+                    if (!byT[ft]) byT[ft] = { liters: 0, cost: 0 }; byT[ft].liters += l; byT[ft].cost += c;
+                    if (selType === 'ALL' || ft === selType) { totalL += l; totalC += c; }
+                });
+                document.getElementById('analyticsFuelBadge').innerText = selType === 'ALL' ? 'Сите горива' : selType;
+                document.getElementById('analyticsFuelLiters').innerText = (Math.round(totalL * 100) / 100).toLocaleString() + ' L';
+                document.getElementById('analyticsFuelCost').innerText = Math.round(totalC).toLocaleString() + ' ден.';
+                document.getElementById('analyticsFuelBreakdown').innerHTML = Object.keys(byT).map(t => `<div class="flex justify-between text-slate-300"><span>${t}:</span><span>${Math.round(byT[t].liters).toLocaleString()} L (${Math.round(byT[t].cost).toLocaleString()} ден.)</span></div>`).join('') || '<span class="text-slate-400">Нема податоци.</span>';
+
+                let grandKm = 0; const kmLines = [], avgByFuelType = {};
+                Object.values(vehicles || {}).forEach(v => {
+                    if (!plates.has(v.plate)) return;
+                    const rds = [];
+                    [fuel, service].forEach(src => Object.values(src || {}).forEach(x => { if (x.vehicle === v.plate && (!sDate || x.date >= sDate) && (!eDate || x.date <= eDate) && parseFloat(x.km) > 0) rds.push(parseFloat(x.km)); }));
+                    if (rds.length < 2) return;
+                    const diff = Math.max(...rds) - Math.min(...rds); if (diff <= 0) return;
+                    grandKm += diff; const litersByTypeForVeh = {};
+                    Object.values(fuel || {}).forEach(f => {
+                        if (f.vehicle === v.plate && (!sDate || f.date >= sDate) && (!eDate || f.date <= eDate)) {
+                            const ft = f.type || 'Дизел'; if (selType !== 'ALL' && ft !== selType) return;
+                            litersByTypeForVeh[ft] = (litersByTypeForVeh[ft] || 0) + (parseFloat(f.liters) || 0);
+                        }
+                    });
+                    const typesPresent = Object.keys(litersByTypeForVeh).filter(t => litersByTypeForVeh[t] > 0);
+                    const vehAvgText = typesPresent.map(t => {
+                        const lForT = litersByTypeForVeh[t];
+                        if (!avgByFuelType[t]) avgByFuelType[t] = { liters: 0, km: 0 };
+                        avgByFuelType[t].liters += lForT; avgByFuelType[t].km += diff;
+                        return `${t}: ${Math.round((lForT / diff) * 1000) / 10} L/100km`;
+                    }).join(' | ');
+                    kmLines.push(`<div class="flex flex-wrap justify-between items-center gap-1"><span><b>${v.model}</b> (${v.plate}): <span class="text-blue-300 font-bold">+${diff.toLocaleString()} км</span></span><span class="text-emerald-400 font-semibold">${vehAvgText || '-'}</span></div>`);
+                });
+                document.getElementById('analyticsTotalKm').innerText = grandKm.toLocaleString() + ' км';
+                const avgParts = Object.keys(avgByFuelType).filter(t => avgByFuelType[t].km > 0 && avgByFuelType[t].liters > 0).map(t => `${t}: ${Math.round((avgByFuelType[t].liters / avgByFuelType[t].km) * 1000) / 10} L/100km`);
+                document.getElementById('analyticsAvgConsumption').innerText = avgParts.length > 0 ? avgParts.join(' • ') : 'Просек: -';
+                document.getElementById('analyticsKmPerVehicle').innerHTML = kmLines.join('') || '<span class="text-slate-400">Потребни се барем 2 записи со км.</span>';
+            },
+
+            generateDashboardReport() {
+                if (!auth.currentUser) return;
+                const sDate = document.getElementById('repStartDate').value, eDate = document.getElementById('repEndDate').value;
+                const container = document.getElementById('vehicleCardsContainer'), pills = document.getElementById('analyticsVehiclePills');
+                Promise.all([db.ref('vehicles').once('value'), db.ref('fuel').once('value'), db.ref('service').once('value'), db.ref('registrations').once('value'), db.ref('tolls').once('value')]).then(([vS, fS, sS, rS, tS]) => {
+                    const vehicles = vS.val() || {}, fuelData = fS.val() || {}, servData = sS.val() || {}, regData = rS.val() || {}, tollData = tS.val() || {};
+                    this.dashCache = { vehicles, fuel: fuelData, service: servData, registrations: regData, tolls: tollData };
+                    container.innerHTML = ''; pills.innerHTML = '';
+                    if (Object.keys(vehicles).length === 0) { container.innerHTML = `<p class="text-slate-400 text-center py-8 lg:col-span-2">Нема внесено возила.</p>`; this.updateAnalytics(); return; }
+                    Object.keys(vehicles).forEach(vKey => {
+                        const v = vehicles[vKey], plate = v.plate, cardTitle = `${v.model} (${plate})`;
+                        pills.innerHTML += `<label class="inline-flex items-center gap-2 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl text-xs text-slate-100 cursor-pointer"><input type="checkbox" value="${this.escapeJsArg(plate)}" checked onchange="app.updateAnalytics()" class="analytics-veh-cb w-3.5 h-3.5 accent-pink-600 rounded"><span><b>${v.model}</b> (${plate})</span></label>`;
+                        const buildSec = (src, catType, catLabel, colorCls, getText) => {
+                            let rows = '', sum = 0;
+                            Object.values(src || {}).forEach(x => { if (x.vehicle === plate && (!sDate || x.date >= sDate) && (!eDate || x.date <= eDate)) { const val = Number(x.totalInvoice || x.cost) || 0; sum += val; rows += `<tr class="border-b border-slate-800/30"><td class="py-1 px-1">${x.date || '-'}</td><td class="py-1 px-1 ${colorCls}">${getText(x)}</td><td class="py-1 px-1 text-right font-bold">${val.toLocaleString()} ден.</td></tr>`; } });
+                            return { sum, html: `<div class="border border-slate-800/80 bg-slate-950/60 rounded-xl p-2.5 space-y-1.5"><div class="flex justify-between items-center"><label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-200"><input type="checkbox" data-amount="${sum}" data-plate="${this.escapeJsArg(plate)}" data-vehicle-title="${this.escapeJsArg(cardTitle)}" data-category-type="${catType}" data-category="${catLabel}" onchange="app.onItemCheckboxChange('${this.escapeJsArg(vKey)}'); app.calculateSelectedTotal();" class="dash-item-cb item-select-${this.escapeJsArg(vKey)} w-3.5 h-3.5 accent-pink-600 rounded"><span>${catLabel}</span></label><span class="text-xs font-extrabold ${colorCls}">${sum.toLocaleString()} ден.</span></div>${rows ? `<table class="w-full text-xs text-slate-300"><tbody>${rows}</tbody></table>` : `<div class="text-[11px] text-slate-500">Нема записи во избраниот период.</div>`}</div>` };
+                        };
+                        const fSec = buildSec(fuelData, 'fuel', 'Гориво', 'text-pink-400', x => `${x.type || 'Гориво'} (${x.liters || 0} L)`);
+                        const sSec = buildSec(servData, 'service', 'Сервиси', 'text-amber-300', x => Array.isArray(x.items) && x.items.length > 0 ? x.items.map(i => i.desc).join(', ') : 'Сервис');
+                        const rSec = buildSec(regData, 'regs', 'Регистрации & Трошоци', 'text-emerald-300', x => `${x.type || 'Трошок'}${x.desc ? ` (${x.desc})` : ''}`);
+                        const tSec = buildSec(tollData, 'tolls', 'Патни Налози / Патарини', 'text-blue-300', x => `${x.route || 'Патарина'}${x.waybill ? ` (#${x.waybill})` : ''}`);
+                        const vehTotal = fSec.sum + sSec.sum + rSec.sum + tSec.sum;
+                        container.innerHTML += `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3"><div class="flex items-center justify-between border-b border-slate-800 pb-2.5"><label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" id="card-select-${this.escapeJsArg(vKey)}" onchange="app.toggleVehicleCard('${this.escapeJsArg(vKey)}', this.checked)" class="dash-card-cb w-4 h-4 accent-pink-600 rounded"><div><div class="text-base font-black text-white">${cardTitle}</div><div class="text-xs text-slate-400">Возач: ${v.driver || '-'} • Км: ${v.km ? Number(v.km).toLocaleString() + ' км' : '-'}</div></div></label><div class="text-right"><div class="text-[10px] uppercase text-slate-400 font-bold">Вкупно</div><div class="text-sm font-black text-pink-400">${vehTotal.toLocaleString()} ден.</div></div></div><div class="space-y-2">${fSec.html}${sSec.html}${rSec.html}${tSec.html}</div></div>`;
+                    });
+                    this.calculateSelectedTotal();
+                    this.updateAnalytics();
+                });
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
