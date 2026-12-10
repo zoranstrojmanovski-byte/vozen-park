@@ -713,6 +713,7 @@
                     });
                     URL.revokeObjectURL(url);
                     const text = res.data?.text || '';
+                    console.log('OCR TEXT:', text);
                     const parsed = this.parseFuelReceiptText(text);
                     this.applyParsedFuelReceipt(parsed);
                     if (statusEl) {
@@ -773,24 +774,19 @@
                 }
 
                 let date = '';
-                const dMatch = rawStr.match(/(\d{2})[.\/-](\d{2})[.\/-](20\d{2})/);
-                if (dMatch) {
-                    date = `${dMatch[3]}-${dMatch[2]}-${dMatch[1]}`;
-                }
-
-                let liters = '', pricePerLiter = '', cost = '';
-                const multMatch = rawStr.match(/(\d{1,4}[.,]\d{2,3})\s*(?:l|л|литри)?\s*[^\d\n]{0,6}[xX*хХ]\s*(\d{1,3}[.,]\d{2,3})/);
-                if (multMatch) {
-                    const l = this.normalizeReceiptNumber(multMatch[1]);
-                    const p = this.normalizeReceiptNumber(multMatch[2]);
-                    if (!Number.isNaN(l) && l > 0) liters = l.toFixed(2);
-                    if (!Number.isNaN(p) && p > 0) pricePerLiter = p.toFixed(2);
-                    if (!Number.isNaN(l) && !Number.isNaN(p)) {
-                        cost = (Math.round(l * p * 100) / 100).toFixed(2);
+                const d4 = rawStr.match(/\b(\d{2})[.\/-](\d{2})[.\/-](20\d{2})\b/);
+                if (d4) {
+                    date = `${d4[3]}-${d4[2]}-${d4[1]}`;
+                } else {
+                    const d2 = rawStr.match(/\b(\d{2})[.\/-](\d{2})[.\/-](\d{2})\b/);
+                    if (d2) {
+                        date = `20${d2[3]}-${d2[2]}-${d2[1]}`;
                     }
                 }
 
-                const totalMatch = rawStr.match(/(?:вкупно|vkupno|total|износ|вредност\s+со\s+ддв)[^\d\n]*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+[.,]\d{2})/i);
+                let liters = '', pricePerLiter = '', cost = '';
+
+                const totalMatch = rawStr.match(/(?:вкупно|vkupno|total|износ|вредност\s+со\s+ддв)[^\d\n]*(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})/i);
                 if (totalMatch) {
                     const parsedTotal = this.normalizeReceiptNumber(totalMatch[1]);
                     if (!Number.isNaN(parsedTotal) && parsedTotal > 0) {
@@ -798,24 +794,54 @@
                     }
                 }
 
-                if (cost && liters && !pricePerLiter) {
+                const lines = rawStr.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i];
+                    const nums = Array.from(line.matchAll(/\b(\d{1,4}[.,]\d{2,3})\b/g)).map(m => ({
+                        raw: m[1],
+                        val: this.normalizeReceiptNumber(m[1])
+                    }));
+
+                    if (nums.length >= 2) {
+                        const litCandidate = nums.find(n => n.val > 1 && n.val < 1500 && /\d+[.,]\d{3}/.test(n.raw)) || nums[0];
+                        const priceCandidate = nums.find(n => n !== litCandidate && n.val >= 30 && n.val <= 250);
+                        if (litCandidate && !liters) liters = litCandidate.val.toFixed(2);
+                        if (priceCandidate && !pricePerLiter) pricePerLiter = priceCandidate.val.toFixed(2);
+                        if (liters && pricePerLiter) break;
+                    } else if (nums.length === 1 && !liters && i + 1 < lines.length) {
+                        const nextNums = Array.from(lines[i + 1].matchAll(/\b(\d{1,3}[.,]\d{2,3})\b/g)).map(m => this.normalizeReceiptNumber(m[1]));
+                        const pNext = nextNums.find(v => v >= 30 && v <= 250);
+                        if (nums[0].val > 1 && nums[0].val < 1500 && pNext) {
+                            liters = nums[0].val.toFixed(2);
+                            pricePerLiter = pNext.toFixed(2);
+                            break;
+                        }
+                    }
+                }
+
+                if (!cost && liters && pricePerLiter) {
+                    cost = (Math.round(parseFloat(liters) * parseFloat(pricePerLiter) * 100) / 100).toFixed(2);
+                } else if (cost && liters && !pricePerLiter) {
                     const pCalc = parseFloat(cost) / parseFloat(liters);
-                    if (pCalc > 20 && pCalc < 200) pricePerLiter = pCalc.toFixed(2);
+                    if (pCalc > 20 && pCalc < 250) pricePerLiter = pCalc.toFixed(2);
                 } else if (cost && pricePerLiter && !liters) {
                     const lCalc = parseFloat(cost) / parseFloat(pricePerLiter);
                     if (lCalc > 0 && lCalc < 2000) liters = lCalc.toFixed(2);
                 }
 
                 let km = '';
-                const kmMatch = rawStr.match(/(?:километража|kilometraza|km)[^\d\n]{0,10}(\d{4,7})/i);
-                if (kmMatch) km = kmMatch[1];
+                const kmMatch = rawStr.match(/(?:километража|kilometraza|km)[^\d\n]{0,15}(\d[\d\s]{2,8}\d)/i);
+                if (kmMatch) {
+                    const cleanKm = kmMatch[1].replace(/\s+/g, '');
+                    if (/^\d{4,7}$/.test(cleanKm)) km = cleanKm;
+                }
 
                 let plateRaw = '';
-                const vehMatch = rawStr.match(/(?:возило|vozilo)[^\w\n]{0,8}([A-ZА-Я]{2}\s*\d{3,4}\s*[A-ZА-Я]{1,3})/i);
+                const vehMatch = rawStr.match(/(?:возило|vozilo)[^\w\n]{0,10}([A-ZА-Я]{2}\s*\d{3,4}\s*[A-ZА-Я]{1,3})/i);
                 if (vehMatch) plateRaw = vehMatch[1].replace(/\s+/g, '').toUpperCase();
 
                 let driverRaw = '';
-                const drvMatch = rawStr.match(/(?:возач|vozac)[^\w\n]{0,8}([^\n\r]+)/i);
+                const drvMatch = rawStr.match(/(?:возач|vozac)[^\w\n]{0,10}([^\n\r]+)/i);
                 if (drvMatch) driverRaw = drvMatch[1].trim();
 
                 return { date, type, liters, pricePerLiter, cost, km, plateRaw, driverRaw };
@@ -840,20 +866,36 @@
 
                 if (p.driverRaw && document.getElementById('fDriver')) {
                     const sel = document.getElementById('fDriver');
-                    const targetLow = p.driverRaw.toLowerCase();
-                    const targetCyr = this.latinToCyrillic(targetLow);
-                    const firstWordLow = targetLow.split(/\s+/)[0] || '';
-                    const firstWordCyr = targetCyr.split(/\s+/)[0] || '';
+                    const aliases = {
+                        'ibro': 'ибрахим',
+                        'ибро': 'ибрахим',
+                        'ricina': 'личина',
+                        'рицина': 'личина'
+                    };
+
+                    const normalizeDriverText = txt => {
+                        const cyr = this.latinToCyrillic(String(txt || '').toLowerCase());
+                        return cyr
+                            .split(/[^а-яѓќљњџчшж]+/)
+                            .filter(Boolean)
+                            .map(w => aliases[w] || w)
+                            .join(' ')
+                            .trim();
+                    };
+
+                    const targetNorm = normalizeDriverText(p.driverRaw);
+                    const targetTokens = targetNorm.split(/\s+/).filter(Boolean);
 
                     const opt = Array.from(sel.options).find(o => {
                         if (!o.value) return false;
-                        const optLow = o.value.toLowerCase();
-                        const optCyr = this.latinToCyrillic(optLow);
-                        return optLow.includes(targetLow) ||
-                               targetLow.includes(optLow) ||
-                               optCyr.includes(targetCyr) ||
-                               targetCyr.includes(optCyr) ||
-                               (firstWordLow.length >= 3 && (optLow.includes(firstWordLow) || optCyr.includes(firstWordCyr)));
+                        const optNorm = normalizeDriverText(o.value);
+                        if (!optNorm) return false;
+                        if (optNorm.includes(targetNorm) || targetNorm.includes(optNorm)) return true;
+                        const firstToken = targetTokens[0] || '';
+                        const lastToken = targetTokens[targetTokens.length - 1] || '';
+                        const hasFirst = firstToken && (optNorm.includes(firstToken) || (firstToken.length >= 3 && optNorm.includes(firstToken.slice(0, 3))));
+                        const hasLast = lastToken && lastToken !== firstToken && (optNorm.includes(lastToken) || (lastToken.length >= 3 && optNorm.includes(lastToken.slice(1))));
+                        return Boolean(hasFirst && (targetTokens.length === 1 || hasLast));
                     });
                     if (opt) sel.value = opt.value;
                 }
