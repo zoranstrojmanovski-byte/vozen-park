@@ -727,8 +727,44 @@
                 }
             },
 
+            normalizeReceiptNumber(numStr) {
+                if (!numStr) return NaN;
+                let s = String(numStr).trim().replace(/\s+/g, '');
+                if (s.includes(',') && s.includes('.')) {
+                    if (s.lastIndexOf('.') > s.lastIndexOf(',')) {
+                        s = s.replace(/,/g, '');
+                    } else {
+                        s = s.replace(/\./g, '').replace(',', '.');
+                    }
+                } else if (s.includes(',')) {
+                    const parts = s.split(',');
+                    if (parts[parts.length - 1].length === 3 && parts[0].length <= 3) {
+                        s = s.replace(/,/g, '');
+                    } else {
+                        s = s.replace(',', '.');
+                    }
+                }
+                return parseFloat(s);
+            },
+
+            latinToCyrillic(str) {
+                const map = {
+                    'dž': 'џ', 'lj': 'љ', 'nj': 'њ', 'gj': 'ѓ', 'kj': 'ќ', 'zh': 'ж', 'ch': 'ч', 'sh': 'ш',
+                    'a': 'а', 'b': 'б', 'v': 'в', 'g': 'г', 'd': 'д', 'e': 'е', 'z': 'з', 'i': 'и',
+                    'j': 'ј', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о', 'p': 'п', 'r': 'р',
+                    's': 'с', 't': 'т', 'u': 'у', 'f': 'ф', 'h': 'х', 'c': 'ц', 'y': 'ј', 'w': 'в', 'q': 'к', 'x': 'кс'
+                };
+                let s = String(str || '').toLowerCase();
+                for (const [lat, cyr] of Object.entries(map)) {
+                    s = s.split(lat).join(cyr);
+                }
+                return s;
+            },
+
             parseFuelReceiptText(raw) {
-                const lower = String(raw || '').toLowerCase();
+                const rawStr = String(raw || '');
+                const lower = rawStr.toLowerCase();
+
                 let type = 'Дизел';
                 if (lower.includes('тнг') || lower.includes('плин') || lower.includes('lpg') || lower.includes('autogas')) {
                     type = 'Плин (LPG)';
@@ -737,37 +773,49 @@
                 }
 
                 let date = '';
-                const dMatch = String(raw || '').match(/(\d{2})[.\/-](\d{2})[.\/-](20\d{2})/);
+                const dMatch = rawStr.match(/(\d{2})[.\/-](\d{2})[.\/-](20\d{2})/);
                 if (dMatch) {
                     date = `${dMatch[3]}-${dMatch[2]}-${dMatch[1]}`;
                 }
 
-                const cleanNums = String(raw || '').replace(/(\d),(\d{2,3})/g, '$1.$2');
                 let liters = '', pricePerLiter = '', cost = '';
-                const multMatch = cleanNums.match(/(\d+\.\d{2,3})\s*\|?\s*[xX*хХ]\s*(\d+\.\d{2,3})/);
+                const multMatch = rawStr.match(/(\d{1,4}[.,]\d{2,3})\s*(?:l|л|литри)?\s*[^\d\n]{0,6}[xX*хХ]\s*(\d{1,3}[.,]\d{2,3})/);
                 if (multMatch) {
-                    const l = parseFloat(multMatch[1]);
-                    const p = parseFloat(multMatch[2]);
-                    if (!Number.isNaN(l)) liters = l.toFixed(2);
-                    if (!Number.isNaN(p)) pricePerLiter = p.toFixed(2);
-                    if (!Number.isNaN(l) && !Number.isNaN(p)) cost = (Math.round(l * p * 100) / 100).toFixed(2);
+                    const l = this.normalizeReceiptNumber(multMatch[1]);
+                    const p = this.normalizeReceiptNumber(multMatch[2]);
+                    if (!Number.isNaN(l) && l > 0) liters = l.toFixed(2);
+                    if (!Number.isNaN(p) && p > 0) pricePerLiter = p.toFixed(2);
+                    if (!Number.isNaN(l) && !Number.isNaN(p)) {
+                        cost = (Math.round(l * p * 100) / 100).toFixed(2);
+                    }
                 }
 
-                const totalMatch = cleanNums.match(/(?:вкупно|vkupno|total|износ)[^\d]*(\d+\.\d{2})/i);
+                const totalMatch = rawStr.match(/(?:вкупно|vkupno|total|износ|вредност\s+со\s+ддв)[^\d\n]*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})|\d+[.,]\d{2})/i);
                 if (totalMatch) {
-                    cost = parseFloat(totalMatch[1]).toFixed(2);
+                    const parsedTotal = this.normalizeReceiptNumber(totalMatch[1]);
+                    if (!Number.isNaN(parsedTotal) && parsedTotal > 0) {
+                        cost = parsedTotal.toFixed(2);
+                    }
+                }
+
+                if (cost && liters && !pricePerLiter) {
+                    const pCalc = parseFloat(cost) / parseFloat(liters);
+                    if (pCalc > 20 && pCalc < 200) pricePerLiter = pCalc.toFixed(2);
+                } else if (cost && pricePerLiter && !liters) {
+                    const lCalc = parseFloat(cost) / parseFloat(pricePerLiter);
+                    if (lCalc > 0 && lCalc < 2000) liters = lCalc.toFixed(2);
                 }
 
                 let km = '';
-                const kmMatch = String(raw || '').match(/(?:километража|km)[:\s]*(\d{4,7})/i);
+                const kmMatch = rawStr.match(/(?:километража|kilometraza|km)[^\d\n]{0,10}(\d{4,7})/i);
                 if (kmMatch) km = kmMatch[1];
 
                 let plateRaw = '';
-                const vehMatch = String(raw || '').match(/(?:возило)[:\s]*([A-ZА-Я]{2}\s*\d{3,4}\s*[A-ZА-Я]{1,3})/i);
+                const vehMatch = rawStr.match(/(?:возило|vozilo)[^\w\n]{0,8}([A-ZА-Я]{2}\s*\d{3,4}\s*[A-ZА-Я]{1,3})/i);
                 if (vehMatch) plateRaw = vehMatch[1].replace(/\s+/g, '').toUpperCase();
 
                 let driverRaw = '';
-                const drvMatch = String(raw || '').match(/(?:возач)[:\s]*([^\n\r]+)/i);
+                const drvMatch = rawStr.match(/(?:возач|vozac)[^\w\n]{0,8}([^\n\r]+)/i);
                 if (drvMatch) driverRaw = drvMatch[1].trim();
 
                 return { date, type, liters, pricePerLiter, cost, km, plateRaw, driverRaw };
@@ -793,12 +841,26 @@
                 if (p.driverRaw && document.getElementById('fDriver')) {
                     const sel = document.getElementById('fDriver');
                     const targetLow = p.driverRaw.toLowerCase();
-                    const opt = Array.from(sel.options).find(o => o.value && o.value.toLowerCase().includes(targetLow));
+                    const targetCyr = this.latinToCyrillic(targetLow);
+                    const firstWordLow = targetLow.split(/\s+/)[0] || '';
+                    const firstWordCyr = targetCyr.split(/\s+/)[0] || '';
+
+                    const opt = Array.from(sel.options).find(o => {
+                        if (!o.value) return false;
+                        const optLow = o.value.toLowerCase();
+                        const optCyr = this.latinToCyrillic(optLow);
+                        return optLow.includes(targetLow) ||
+                               targetLow.includes(optLow) ||
+                               optCyr.includes(targetCyr) ||
+                               targetCyr.includes(optCyr) ||
+                               (firstWordLow.length >= 3 && (optLow.includes(firstWordLow) || optCyr.includes(firstWordCyr)));
+                    });
                     if (opt) sel.value = opt.value;
                 }
 
                 this.onFuelContextChange();
             },
+
             init() {
                 auth.onAuthStateChanged(user => {
                     const loginScreen = document.getElementById('loginScreen');
