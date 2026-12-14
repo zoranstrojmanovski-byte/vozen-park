@@ -416,7 +416,7 @@
                         <div class="flex gap-2">
                             <button type="button" onclick="app.setAllWaybillCardsExpanded(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Отвори сите</button>
                             <button type="button" onclick="app.setAllWaybillCardsExpanded(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Затвори сите</button>
-                            <button type="button" onclick="app.resetTollFilter()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs">Ресетирај</button>
+                            <button type="button" onclick="app.resetTollFilter()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-1.5 rounded-xl text-xs">Ресетирај</button>
                         </div>
                     </div>
                 </div>
@@ -677,6 +677,7 @@
         const db = firebase.database();
 
         const app = {
+            ALLOWED_EMAIL: 'zoranstrojmanovski@gmail.com',
             isAdmin: true,
             isSyncingWaybillGaps: false,
             hasStartedListeners: false,
@@ -998,7 +999,9 @@
                 auth.onAuthStateChanged(user => {
                     const loginScreen = document.getElementById('loginScreen');
                     const appShell = document.getElementById('appShell');
-                    if (user) {
+                    const errEl = document.getElementById('loginError');
+
+                    if (user && (user.email || '').toLowerCase() === this.ALLOWED_EMAIL) {
                         if (loginScreen) loginScreen.classList.add('hidden');
                         if (appShell) appShell.classList.remove('hidden');
                         const emailEl = document.getElementById('currentUserEmail');
@@ -1008,6 +1011,13 @@
                             this.initData();
                         }
                     } else {
+                        if (user) {
+                            auth.signOut();
+                            if (errEl) {
+                                errEl.innerText = 'Пристапот е дозволен само за администраторот.';
+                                errEl.classList.remove('hidden');
+                            }
+                        }
                         if (loginScreen) loginScreen.classList.remove('hidden');
                         if (appShell) appShell.classList.add('hidden');
                     }
@@ -1022,6 +1032,10 @@
                 if (errEl) { errEl.classList.add('hidden'); errEl.innerText = ''; }
                 if (!email || !pass) {
                     if (errEl) { errEl.innerText = 'Внеси е-пошта и лозинка.'; errEl.classList.remove('hidden'); }
+                    return;
+                }
+                if (email.toLowerCase() !== this.ALLOWED_EMAIL) {
+                    if (errEl) { errEl.innerText = 'Пристапот е дозволен само за администраторот.'; errEl.classList.remove('hidden'); }
                     return;
                 }
                 if (btn) btn.disabled = true;
