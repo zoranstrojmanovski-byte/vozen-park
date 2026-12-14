@@ -1567,7 +1567,7 @@
             },
 
             findNextFuelAfterOrOn(plate, dateStr, minKm = 0) {
-                return this.getFuelReadingsForVehicle(plate).filter(r => r.km !== null).sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.km - b.km).find(r => (!dateStr || !r.date || r.date >= dateStr) && (!(minKm > 0) || r.km >= minKm)) || null;
+                return this.getFuelReadingsForVehicle(plate).filter(r => r.km !== null).sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.km - b.km).find(r => (!dateStr || !r.date || r.date >= dateStr) && (minKm <= 0 || r.km >= minKm)) || null;
             },
 
             getLatestKnownKmForVehicle(plate, beforeDate = '', excludeWaybillKey = '') {
@@ -1714,7 +1714,10 @@
                 } else {
                     document.getElementById('serviceModalTitle').innerHTML = `<i class="fa-solid fa-screwdriver-wrench text-pink-600 mr-1.5"></i> Нов Сервис - Внеси Фактура и Делови`;
                     document.getElementById('modalSDate').value = new Date().toISOString().split('T')[0];
-                    ['modalTotalInvoice', 'modalSKm', 'modalSNextKm'].forEach(id => document.getElementById(id).value = '');
+                    ['modalTotalInvoice', 'modalSKm', 'modalSNextKm'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.value = '';
+                    });
                     this.addServiceRow();
                 }
             },
@@ -1740,7 +1743,13 @@
                 this.syncVehicleKmIfHigher(vehicle, km); this.closeServiceModal(); alert('Сервисот е зачуван!');
             },
 
-            resetServiceFilter() { ['filterSVehicle', 'filterSPart', 'filterSStartDate', 'filterSEndDate'].forEach(id => document.getElementById(id).value = ''); this.renderServicesTable(); },
+            resetServiceFilter() {
+                ['filterSVehicle', 'filterSPart', 'filterSStartDate', 'filterSEndDate'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                this.renderServicesTable();
+            },
 
             getFilteredServiceEntries() {
                 const data = this.allServicesData || {}, fVeh = (document.getElementById('filterSVehicle')?.value || '').trim();
@@ -1810,7 +1819,10 @@
                 if (!model || !plate) { alert('Внеси модел и таблички!'); return; }
                 const payload = { model, plate, driver, km, regDate, docDate };
                 if (editKey) { db.ref('vehicles/' + editKey).set(payload); this.cancelVehicleEdit(); } else db.ref('vehicles').push(payload);
-                ['vModel', 'vPlate', 'vDriver', 'vKm', 'vRegDate', 'vDocDate'].forEach(id => document.getElementById(id).value = '');
+                ['vModel', 'vPlate', 'vDriver', 'vKm', 'vRegDate', 'vDocDate'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
                 alert('Возилото е зачувано!');
             },
 
@@ -1835,7 +1847,10 @@
                 const payload = { vehicle, type, liters, pricePerLiter, cost, km, driver, date };
                 if (editKey) { db.ref('fuel/' + editKey).set(payload); this.cancelFuelEdit(); } else db.ref('fuel').push(payload);
                 this.syncVehicleKmIfHigher(vehicle, km);
-                ['fLiters', 'fPricePerLiter', 'fCost', 'fKm'].forEach(id => document.getElementById(id).value = '');
+                ['fLiters', 'fPricePerLiter', 'fCost', 'fKm'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
                 alert('Точењето гориво е зачувано!');
             },
 
@@ -1952,7 +1967,10 @@
                 const payload = { vehicle, driver, waybill, route, cost, date, startKm, endKm, drivenKm };
                 if (editKey) { db.ref('tolls/' + editKey).set(payload); this.cancelTollEdit(); } else db.ref('tolls').push(payload);
                 this.syncVehicleKmIfHigher(vehicle, endKm || startKm);
-                ['tRoute', 'tCost', 'tEndKm', 'tDrivenKm'].forEach(id => document.getElementById(id).value = '');
+                ['tRoute', 'tCost', 'tEndKm', 'tDrivenKm'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
                 alert('Патниот налог е зачуван!');
             },
 
@@ -1964,7 +1982,13 @@
             },
 
             cancelTollEdit() { document.getElementById('editTollKey').value = ''; document.getElementById('cancelTollEditBtn').classList.add('hidden'); },
-            resetTollFilter() { ['filterTVehicle', 'filterTDriver', 'filterTStartDate', 'filterTEndDate'].forEach(id => document.getElementById(id).value = ''); this.renderTollsTable(); },
+            resetTollFilter() {
+                ['filterTVehicle', 'filterTDriver', 'filterTStartDate', 'filterTEndDate'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                this.renderTollsTable();
+            },
             toggleWaybillCard(cardKey) { if (this.expandedWaybillCards.has(cardKey)) this.expandedWaybillCards.delete(cardKey); else this.expandedWaybillCards.add(cardKey); this.renderTollsTable(); },
 
             setAllWaybillCardsExpanded(expand) {
