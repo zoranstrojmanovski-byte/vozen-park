@@ -241,7 +241,8 @@
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 class="text-base font-black text-white"><i class="fa-solid fa-gas-pump text-pink-500 mr-1.5"></i> Евиденција на Гориво</h2>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="password" id="geminiApiKeyInput" oninput="app.saveGeminiApiKey()" placeholder="Gemini API клуч (AIza...)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs w-56">
                             <input type="file" id="fuelCameraInput" accept="image/*" capture="environment" onchange="app.onFuelReceiptCaptured(event)" class="hidden">
                             <button type="button" onclick="document.getElementById('fuelCameraInput').click()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
                                 <i class="fa-solid fa-camera mr-1.5"></i> Сликај сметка
@@ -678,6 +679,7 @@
 
         const app = {
             ALLOWED_EMAIL: 'zoranstrojmanovski@gmail.com',
+            GEMINI_KEY_STORAGE: 'sf_vozen_park_gemini_key',
             isAdmin: true,
             isSyncingWaybillGaps: false,
             hasStartedListeners: false,
@@ -694,6 +696,128 @@
             expandedDashSections: new Set(),
             dashCache: { vehicles: {}, fuel: {}, service: {}, registrations: {}, tolls: {} },
             lastShareText: '',
+
+            getGeminiApiKey() {
+                const inputVal = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
+                if (inputVal) return inputVal;
+                try {
+                    return (localStorage.getItem(this.GEMINI_KEY_STORAGE) || '').trim();
+                } catch {
+                    return '';
+                }
+            },
+
+            saveGeminiApiKey() {
+                const inputEl = document.getElementById('geminiApiKeyInput');
+                if (!inputEl) return;
+                const val = inputEl.value.trim();
+                try {
+                    if (val) localStorage.setItem(this.GEMINI_KEY_STORAGE, val);
+                    else localStorage.removeItem(this.GEMINI_KEY_STORAGE);
+                } catch {}
+            },
+
+            loadSavedGeminiApiKey() {
+                const inputEl = document.getElementById('geminiApiKeyInput');
+                if (!inputEl) return;
+                try {
+                    const saved = localStorage.getItem(this.GEMINI_KEY_STORAGE) || '';
+                    if (saved && !inputEl.value) inputEl.value = saved;
+                } catch {}
+            },
+
+            prepareImageForGemini(file) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    const objUrl = URL.createObjectURL(file);
+                    img.onload = () => {
+                        URL.revokeObjectURL(objUrl);
+                        const maxSide = 1600;
+                        let w = img.width, h = img.height;
+                        if (Math.max(w, h) > maxSide) {
+                            const scale = maxSide / Math.max(w, h);
+                            w = Math.round(w * scale);
+                            h = Math.round(h * scale);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        const base64 = dataUrl.split(',')[1] || '';
+                        resolve({ mimeType: 'image/jpeg', base64 });
+                    };
+                    img.onerror = err => {
+                        URL.revokeObjectURL(objUrl);
+                        reject(err);
+                    };
+                    img.src = objUrl;
+                });
+            },
+
+            async extractReceiptWithGemini(file, apiKey) {
+                const { mimeType, base64 } = await this.prepareImageForGemini(file);
+                const knownPlates = Object.keys(this.vehiclesMap || {});
+                const driverSel = document.getElementById('fDriver');
+                const knownDrivers = driverSel ? Array.from(driverSel.options).map(o => o.value).filter(Boolean) : [];
+
+                const prompt = [
+                    'Ти си асистент за читање сметки и испратници за гориво.',
+                    'Извлечи ги податоците од сликата и врати САМО валиден JSON објект (без ```json и без дополнителен текст).',
+                    'Полиња што треба да ги вратиш:',
+                    '{"date":"YYYY-MM-DD или празен стринг","type":"Дизел или Бензин или Плин (LPG)","liters":"број со точка или празен стринг","pricePerLiter":"број со точка или празен стринг","cost":"вкупна сума со точка или празен стринг","km":"цел број за километража или празен стринг","plateRaw":"регистарска табличка или празен стринг","driverRaw":"име и презиме на возач или празен стринг"}',
+                    knownPlates.length ? `Познати таблички во возен парк: ${knownPlates.join(', ')}.` : '',
+                    knownDrivers.length ? `Познати возачи во возен парк: ${knownDrivers.join(', ')}.` : '',
+                    'Внимавај: liters е количина во литри, pricePerLiter е цена за 1 литар, cost е вкупниот износ за плаќање.'
+                ].filter(Boolean).join('\n');
+
+                const url = `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`;
+                const resp = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType, data: base64 } }
+                            ]
+                        }],
+                        generationConfig: {
+                            temperature: 0.1,
+                            responseMimeType: 'application/json'
+                        }
+                    })
+                });
+
+                if (!resp.ok) {
+                    const errTxt = await resp.text().catch(() => '');
+                    throw new Error(`Gemini API (${resp.status}): ${errTxt.slice(0, 140)}`);
+                }
+
+                const data = await resp.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+                const obj = JSON.parse(cleanJson);
+
+                const fmtNum = v => {
+                    if (v === null || v === undefined || v === '') return '';
+                    const n = this.normalizeReceiptNumber(String(v));
+                    return Number.isNaN(n) ? '' : String(n);
+                };
+
+                const kmNum = obj.km ? String(obj.km).replace(/\D/g, '') : '';
+                return {
+                    date: String(obj.date || '').trim(),
+                    type: ['Дизел', 'Бензин', 'Плин (LPG)'].includes(obj.type) ? obj.type : 'Дизел',
+                    liters: fmtNum(obj.liters),
+                    pricePerLiter: fmtNum(obj.pricePerLiter),
+                    cost: fmtNum(obj.cost),
+                    km: kmNum,
+                    plateRaw: String(obj.plateRaw || '').trim(),
+                    driverRaw: String(obj.driverRaw || '').trim()
+                };
+            },
 
             preprocessReceiptImage(file) {
                 return new Promise((resolve, reject) => {
@@ -733,23 +857,44 @@
             async onFuelReceiptCaptured(e) {
                 const file = e.target.files?.[0];
                 if (!file) return;
+                this.saveGeminiApiKey();
+                const apiKey = this.getGeminiApiKey();
                 const statusEl = document.getElementById('fuelCameraStatus');
                 if (statusEl) {
                     statusEl.classList.remove('hidden');
-                    statusEl.innerText = 'Се изострува и чита сметката...';
+                    statusEl.innerText = apiKey
+                        ? 'Се анализира сметката преку Gemini AI...'
+                        : 'Нема внесен Gemini API клуч — се чита локално (OCR)...';
                 }
                 try {
-                    const processedSource = await this.preprocessReceiptImage(file).catch(() => file);
-                    const res = await Tesseract.recognize(processedSource, 'mkd+eng', {
-                        logger: m => {
-                            if (statusEl && m.status === 'recognizing text') {
-                                statusEl.innerText = `Читање сметка: ${Math.round((m.progress || 0) * 100)}%`;
+                    let parsed = null;
+                    let usedAi = false;
+
+                    if (apiKey) {
+                        try {
+                            parsed = await this.extractReceiptWithGemini(file, apiKey);
+                            usedAi = true;
+                        } catch (aiErr) {
+                            console.warn('Gemini fallback to OCR:', aiErr);
+                            if (statusEl) {
+                                statusEl.innerText = `Gemini не успеа (${aiErr.message || aiErr}) — се обидувам со локален OCR...`;
                             }
                         }
-                    });
-                    const text = res.data?.text || '';
-                    console.log('OCR TEXT:', text);
-                    const parsed = this.parseFuelReceiptText(text);
+                    }
+
+                    if (!parsed) {
+                        const processedSource = await this.preprocessReceiptImage(file).catch(() => file);
+                        const res = await Tesseract.recognize(processedSource, 'mkd+eng', {
+                            logger: m => {
+                                if (statusEl && m.status === 'recognizing text') {
+                                    statusEl.innerText = `Читање сметка (OCR): ${Math.round((m.progress || 0) * 100)}%`;
+                                }
+                            }
+                        });
+                        const text = res.data?.text || '';
+                        parsed = this.parseFuelReceiptText(text);
+                    }
+
                     this.applyParsedFuelReceipt(parsed);
 
                     const foundList = [];
@@ -759,10 +904,11 @@
                     if (parsed.cost) foundList.push(`Сума: ${parsed.cost}`);
                     if (parsed.km) foundList.push(`Км: ${parsed.km}`);
 
+                    const srcTag = usedAi ? 'Gemini AI' : 'OCR';
                     if (statusEl) {
                         statusEl.innerText = foundList.length > 0
-                            ? `Прочитано (${foundList.join(' • ')}) — провери ги полињата и кликни „Зачувај Гориво“.`
-                            : 'Сметката е прочитана — провери ги полињата и кликни „Зачувај Гориво“.';
+                            ? `Прочитано со ${srcTag} (${foundList.join(' • ')}) — провери ги полињата и кликни „Зачувај Гориво“.`
+                            : `Сметката е прочитана со ${srcTag} — провери ги полињата и кликни „Зачувај Гориво“.`;
                     }
                 } catch (err) {
                     if (statusEl) {
@@ -996,6 +1142,7 @@
             },
 
             init() {
+                this.loadSavedGeminiApiKey();
                 auth.onAuthStateChanged(user => {
                     const loginScreen = document.getElementById('loginScreen');
                     const appShell = document.getElementById('appShell');
