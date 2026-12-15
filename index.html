@@ -7,7 +7,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -144,9 +143,9 @@
                                 <label class="block text-xs font-bold text-slate-300 mb-1">Тип гориво</label>
                                 <select id="repFuelType" onchange="app.updateAnalytics()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
                                     <option value="ALL">Сите горива</option>
-                                    <option value="Дизел">Дизел</option>
                                     <option value="Бензин">Бензин</option>
                                     <option value="Плин (LPG)">Плин (LPG)</option>
+                                    <option value="Дизел">Дизел</option>
                                 </select>
                             </div>
                             <button type="button" onclick="app.resetDashboardFilters()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-2 rounded-xl text-xs">Ресетирај</button>
@@ -163,7 +162,7 @@
 
                     <div class="border-t border-slate-800 pt-3 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-xs font-bold text-pink-300">Аналитика за потрошувачка и километри (од точење гориво)</span>
+                            <span class="text-xs font-bold text-pink-300">Аналитика за потрошувачка и километри (одделено Бензин и Плин)</span>
                             <div class="flex gap-2">
                                 <button type="button" onclick="app.toggleAnalyticsVehicles(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-1 rounded-lg text-xs">Сите</button>
                                 <button type="button" onclick="app.toggleAnalyticsVehicles(false)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-2.5 py-1 rounded-lg text-xs">Ниедно</button>
@@ -178,13 +177,13 @@
                                 <div id="analyticsFuelBreakdown" class="pt-1 border-t border-slate-800/70 space-y-0.5"></div>
                             </div>
                             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
-                                <div class="text-slate-400">Изминати километри (точење гориво)</div>
-                                <div id="analyticsTotalKm" class="text-base font-black text-blue-300">0 км</div>
-                                <div id="analyticsAvgConsumption" class="text-emerald-400 font-bold">Просек: -</div>
+                                <div class="text-slate-400">Просек по тип гориво (L / 100 км)</div>
+                                <div id="analyticsAvgConsumption" class="text-sm font-black text-emerald-400">Просек: -</div>
+                                <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800/70">Изминати км (точење): <b id="analyticsTotalKm" class="text-blue-300">0 км</b></div>
                             </div>
                             <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
-                                <div class="text-slate-400 mb-1">По возило (км од гориво)</div>
-                                <div id="analyticsKmPerVehicle" class="space-y-1"></div>
+                                <div class="text-slate-400 mb-1">По возило (км и просек по гориво)</div>
+                                <div id="analyticsKmPerVehicle" class="space-y-1.5"></div>
                             </div>
                         </div>
                     </div>
@@ -239,25 +238,15 @@
             <!-- ГОРИВО -->
             <section id="section-fuel" class="hidden space-y-6">
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="text-base font-black text-white"><i class="fa-solid fa-gas-pump text-pink-500 mr-1.5"></i> Евиденција на Гориво</h2>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <input type="password" id="geminiApiKeyInput" oninput="app.saveGeminiApiKey()" placeholder="Gemini API клуч (AIza...)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs w-56">
-                            <input type="file" id="fuelCameraInput" accept="image/*" capture="environment" onchange="app.onFuelReceiptCaptured(event)" class="hidden">
-                            <button type="button" onclick="document.getElementById('fuelCameraInput').click()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
-                                <i class="fa-solid fa-camera mr-1.5"></i> Сликај сметка
-                            </button>
-                        </div>
-                    </div>
-                    <div id="fuelCameraStatus" class="hidden text-xs text-amber-300 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5"></div>
+                    <h2 class="text-base font-black text-white"><i class="fa-solid fa-gas-pump text-pink-500 mr-1.5"></i> Евиденција на Гориво</h2>
                     <input type="hidden" id="editFuelKey">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <input type="date" id="fDate" onchange="app.onFuelContextChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
                         <select id="fVehicle" onchange="app.onFuelContextChange()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
                         <select id="fType" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
-                            <option value="Дизел">Дизел</option>
                             <option value="Бензин">Бензин</option>
                             <option value="Плин (LPG)">Плин (LPG)</option>
+                            <option value="Дизел">Дизел</option>
                         </select>
                         <select id="fDriver" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"></select>
                         <input type="number" step="0.01" id="fLiters" oninput="app.calculateFuelCost()" placeholder="Литри (L)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm">
@@ -283,9 +272,9 @@
                             <label class="block text-[11px] font-bold text-slate-400 mb-1">Тип гориво</label>
                             <select id="filterFType" onchange="app.renderFuelTable()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
                                 <option value="">-- Сите горива --</option>
-                                <option value="Дизел">Дизел</option>
                                 <option value="Бензин">Бензин</option>
                                 <option value="Плин (LPG)">Плин (LPG)</option>
+                                <option value="Дизел">Дизел</option>
                             </select>
                         </div>
                         <div>
@@ -407,8 +396,8 @@
 
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <select id="filterTVehicle" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
-                        <select id="filterTDriver" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
+                        <select id="filterTVehicle" onchange="app.renderTollsTable()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
+                        <select id="filterTDriver" onchange="app.renderTollsTable()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
                         <input type="date" id="filterTStartDate" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
                         <input type="date" id="filterTEndDate" onchange="app.renderTollsTable()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
                     </div>
@@ -679,7 +668,6 @@
 
         const app = {
             ALLOWED_EMAIL: 'zoranstrojmanovski@gmail.com',
-            GEMINI_KEY_STORAGE: 'sf_vozen_park_gemini_key',
             isAdmin: true,
             isSyncingWaybillGaps: false,
             hasStartedListeners: false,
@@ -697,452 +685,7 @@
             dashCache: { vehicles: {}, fuel: {}, service: {}, registrations: {}, tolls: {} },
             lastShareText: '',
 
-            getGeminiApiKey() {
-                const inputVal = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
-                if (inputVal) return inputVal;
-                try {
-                    return (localStorage.getItem(this.GEMINI_KEY_STORAGE) || '').trim();
-                } catch {
-                    return '';
-                }
-            },
-
-            saveGeminiApiKey() {
-                const inputEl = document.getElementById('geminiApiKeyInput');
-                if (!inputEl) return;
-                const val = inputEl.value.trim();
-                try {
-                    if (val) localStorage.setItem(this.GEMINI_KEY_STORAGE, val);
-                    else localStorage.removeItem(this.GEMINI_KEY_STORAGE);
-                } catch {}
-            },
-
-            loadSavedGeminiApiKey() {
-                const inputEl = document.getElementById('geminiApiKeyInput');
-                if (!inputEl) return;
-                try {
-                    const saved = localStorage.getItem(this.GEMINI_KEY_STORAGE) || '';
-                    if (saved && !inputEl.value) inputEl.value = saved;
-                } catch {}
-            },
-
-            prepareImageForGemini(file) {
-                return new Promise((resolve, reject) => {
-                    const img = new Image();
-                    const objUrl = URL.createObjectURL(file);
-                    img.onload = () => {
-                        URL.revokeObjectURL(objUrl);
-                        const maxSide = 1600;
-                        let w = img.width, h = img.height;
-                        if (Math.max(w, h) > maxSide) {
-                            const scale = maxSide / Math.max(w, h);
-                            w = Math.round(w * scale);
-                            h = Math.round(h * scale);
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, w, h);
-                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-                        const base64 = dataUrl.split(',')[1] || '';
-                        resolve({ mimeType: 'image/jpeg', base64 });
-                    };
-                    img.onerror = err => {
-                        URL.revokeObjectURL(objUrl);
-                        reject(err);
-                    };
-                    img.src = objUrl;
-                });
-            },
-
-            async extractReceiptWithGemini(file, apiKey) {
-                const { mimeType, base64 } = await this.prepareImageForGemini(file);
-                const knownPlates = Object.keys(this.vehiclesMap || {});
-                const driverSel = document.getElementById('fDriver');
-                const knownDrivers = driverSel ? Array.from(driverSel.options).map(o => o.value).filter(Boolean) : [];
-
-                const prompt = [
-                    'Ти си асистент за читање сметки и испратници за гориво.',
-                    'Извлечи ги податоците од сликата и врати САМО валиден JSON објект (без ```json и без дополнителен текст).',
-                    'Полиња што треба да ги вратиш:',
-                    '{"date":"YYYY-MM-DD или празен стринг","type":"Дизел или Бензин или Плин (LPG)","liters":"број со точка или празен стринг","pricePerLiter":"број со точка или празен стринг","cost":"вкупна сума со точка или празен стринг","km":"цел број за километража или празен стринг","plateRaw":"регистарска табличка или празен стринг","driverRaw":"име и презиме на возач или празен стринг"}',
-                    knownPlates.length ? `Познати таблички во возен парк: ${knownPlates.join(', ')}.` : '',
-                    knownDrivers.length ? `Познати возачи во возен парк: ${knownDrivers.join(', ')}.` : '',
-                    'Внимавај: liters е количина во литри, pricePerLiter е цена за 1 литар, cost е вкупниот износ за плаќање.'
-                ].filter(Boolean).join('\n');
-
-                const url = `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`;
-                const resp = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{
-                            parts: [
-                                { text: prompt },
-                                { inlineData: { mimeType, data: base64 } }
-                            ]
-                        }],
-                        generationConfig: {
-                            temperature: 0.1,
-                            responseMimeType: 'application/json'
-                        }
-                    })
-                });
-
-                if (!resp.ok) {
-                    const errTxt = await resp.text().catch(() => '');
-                    throw new Error(`Gemini API (${resp.status}): ${errTxt.slice(0, 140)}`);
-                }
-
-                const data = await resp.json();
-                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-                const obj = JSON.parse(cleanJson);
-
-                const fmtNum = v => {
-                    if (v === null || v === undefined || v === '') return '';
-                    const n = this.normalizeReceiptNumber(String(v));
-                    return Number.isNaN(n) ? '' : String(n);
-                };
-
-                const kmNum = obj.km ? String(obj.km).replace(/\D/g, '') : '';
-                return {
-                    date: String(obj.date || '').trim(),
-                    type: ['Дизел', 'Бензин', 'Плин (LPG)'].includes(obj.type) ? obj.type : 'Дизел',
-                    liters: fmtNum(obj.liters),
-                    pricePerLiter: fmtNum(obj.pricePerLiter),
-                    cost: fmtNum(obj.cost),
-                    km: kmNum,
-                    plateRaw: String(obj.plateRaw || '').trim(),
-                    driverRaw: String(obj.driverRaw || '').trim()
-                };
-            },
-
-            preprocessReceiptImage(file) {
-                return new Promise((resolve, reject) => {
-                    const img = new Image();
-                    const objUrl = URL.createObjectURL(file);
-                    img.onload = () => {
-                        URL.revokeObjectURL(objUrl);
-                        const maxDim = 2200;
-                        const scale = Math.min(2.2, Math.max(1.4, maxDim / Math.max(img.width, img.height)));
-                        const w = Math.round(img.width * scale);
-                        const h = Math.round(img.height * scale);
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, w, h);
-
-                        const imgData = ctx.getImageData(0, 0, w, h);
-                        const d = imgData.data;
-                        for (let i = 0; i < d.length; i += 4) {
-                            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-                            let v = (gray - 128) * 1.45 + 128;
-                            v = Math.max(0, Math.min(255, v));
-                            d[i] = d[i + 1] = d[i + 2] = v;
-                        }
-                        ctx.putImageData(imgData, 0, 0);
-                        resolve(canvas);
-                    };
-                    img.onerror = err => {
-                        URL.revokeObjectURL(objUrl);
-                        reject(err);
-                    };
-                    img.src = objUrl;
-                });
-            },
-
-            async onFuelReceiptCaptured(e) {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                this.saveGeminiApiKey();
-                const apiKey = this.getGeminiApiKey();
-                const statusEl = document.getElementById('fuelCameraStatus');
-                if (statusEl) {
-                    statusEl.classList.remove('hidden');
-                    statusEl.innerText = apiKey
-                        ? 'Се анализира сметката преку Gemini AI...'
-                        : 'Нема внесен Gemini API клуч — се чита локално (OCR)...';
-                }
-                try {
-                    let parsed = null;
-                    let usedAi = false;
-
-                    if (apiKey) {
-                        try {
-                            parsed = await this.extractReceiptWithGemini(file, apiKey);
-                            usedAi = true;
-                        } catch (aiErr) {
-                            console.warn('Gemini fallback to OCR:', aiErr);
-                            if (statusEl) {
-                                statusEl.innerText = `Gemini не успеа (${aiErr.message || aiErr}) — се обидувам со локален OCR...`;
-                            }
-                        }
-                    }
-
-                    if (!parsed) {
-                        const processedSource = await this.preprocessReceiptImage(file).catch(() => file);
-                        const res = await Tesseract.recognize(processedSource, 'mkd+eng', {
-                            logger: m => {
-                                if (statusEl && m.status === 'recognizing text') {
-                                    statusEl.innerText = `Читање сметка (OCR): ${Math.round((m.progress || 0) * 100)}%`;
-                                }
-                            }
-                        });
-                        const text = res.data?.text || '';
-                        parsed = this.parseFuelReceiptText(text);
-                    }
-
-                    this.applyParsedFuelReceipt(parsed);
-
-                    const foundList = [];
-                    if (parsed.plateRaw) foundList.push(`Табличка: ${parsed.plateRaw}`);
-                    if (parsed.liters) foundList.push(`Литри: ${parsed.liters}`);
-                    if (parsed.pricePerLiter) foundList.push(`Цена: ${parsed.pricePerLiter}`);
-                    if (parsed.cost) foundList.push(`Сума: ${parsed.cost}`);
-                    if (parsed.km) foundList.push(`Км: ${parsed.km}`);
-
-                    const srcTag = usedAi ? 'Gemini AI' : 'OCR';
-                    if (statusEl) {
-                        statusEl.innerText = foundList.length > 0
-                            ? `Прочитано со ${srcTag} (${foundList.join(' • ')}) — провери ги полињата и кликни „Зачувај Гориво“.`
-                            : `Сметката е прочитана со ${srcTag} — провери ги полињата и кликни „Зачувај Гориво“.`;
-                    }
-                } catch (err) {
-                    if (statusEl) {
-                        statusEl.innerText = 'Не успеа автоматското читање (' + (err.message || err) + '). Можеш да внесеш рачно.';
-                    }
-                } finally {
-                    e.target.value = '';
-                }
-            },
-
-            normalizeReceiptNumber(numStr) {
-                if (!numStr) return NaN;
-                let s = String(numStr).trim().replace(/\s+/g, '');
-                if (s.includes(',') && s.includes('.')) {
-                    if (s.lastIndexOf('.') > s.lastIndexOf(',')) {
-                        s = s.replace(/,/g, '');
-                    } else {
-                        s = s.replace(/\./g, '').replace(',', '.');
-                    }
-                } else if (s.includes(',')) {
-                    const parts = s.split(',');
-                    if (parts[parts.length - 1].length === 3 && parts[0].length <= 3) {
-                        s = s.replace(/,/g, '');
-                    } else {
-                        s = s.replace(',', '.');
-                    }
-                }
-                return parseFloat(s);
-            },
-
-            latinToCyrillic(str) {
-                const map = {
-                    'dž': 'џ', 'lj': 'љ', 'nj': 'њ', 'gj': 'ѓ', 'kj': 'ќ', 'zh': 'ж', 'ch': 'ч', 'sh': 'ш',
-                    'a': 'а', 'b': 'б', 'v': 'в', 'g': 'г', 'd': 'д', 'e': 'е', 'z': 'з', 'i': 'и',
-                    'j': 'ј', 'k': 'к', 'l': 'л', 'm': 'м', 'n': 'н', 'o': 'о', 'p': 'п', 'r': 'р',
-                    's': 'с', 't': 'т', 'u': 'у', 'f': 'ф', 'h': 'х', 'c': 'ц', 'y': 'ј', 'w': 'в', 'q': 'к', 'x': 'кс'
-                };
-                let s = String(str || '').toLowerCase();
-                for (const [lat, cyr] of Object.entries(map)) {
-                    s = s.split(lat).join(cyr);
-                }
-                return s;
-            },
-
-            parseFuelReceiptText(raw) {
-                const rawStr = String(raw || '');
-                const lower = rawStr.toLowerCase();
-
-                let type = 'Дизел';
-                if (lower.includes('тнг') || lower.includes('плин') || lower.includes('lpg') || lower.includes('autogas')) {
-                    type = 'Плин (LPG)';
-                } else if (lower.includes('еуросупер') || lower.includes('бензин') || lower.includes('бмб')) {
-                    type = 'Бензин';
-                }
-
-                let date = '';
-                const d4 = rawStr.match(/\b(\d{2})[.\/-](\d{2})[.\/-](20\d{2})\b/);
-                if (d4) {
-                    date = `${d4[3]}-${d4[2]}-${d4[1]}`;
-                } else {
-                    const d2 = rawStr.match(/\b(\d{2})[.\/-](\d{2})[.\/-](\d{2})\b/);
-                    if (d2) {
-                        date = `20${d2[3]}-${d2[2]}-${d2[1]}`;
-                    }
-                }
-
-                const cleanedNumsStr = rawStr.replace(/(\d)\s*([.,])\s*(\d)/g, '$1$2$3');
-
-                let liters = '', pricePerLiter = '', cost = '';
-
-                const lxPriceMatch = cleanedNumsStr.match(/\b(\d{1,4}[.,]\d{2,3})\s*(?:l|л|1|i|\|)?\s*[xх×*]\s*(\d{2,3}[.,]\d{2,3})\b/i);
-                if (lxPriceMatch) {
-                    const lVal = this.normalizeReceiptNumber(lxPriceMatch[1]);
-                    const pVal = this.normalizeReceiptNumber(lxPriceMatch[2]);
-                    if (!Number.isNaN(lVal) && lVal > 0 && lVal < 2000) liters = lVal.toFixed(2);
-                    if (!Number.isNaN(pVal) && pVal >= 20 && pVal <= 300) pricePerLiter = pVal.toFixed(2);
-                }
-
-                const totalMatch = cleanedNumsStr.match(/(?:вкупно|vkupno|total|вредност\s+со\s+ддв)[^\d\n]{0,20}(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})/i);
-                if (totalMatch) {
-                    const parsedTotal = this.normalizeReceiptNumber(totalMatch[1]);
-                    if (!Number.isNaN(parsedTotal) && parsedTotal > 0) {
-                        cost = parsedTotal.toFixed(2);
-                    }
-                }
-
-                if (liters && pricePerLiter) {
-                    const expectedTotal = Math.round(parseFloat(liters) * parseFloat(pricePerLiter) * 100) / 100;
-                    if (!cost || Math.abs(parseFloat(cost) - expectedTotal) > 2) {
-                        cost = expectedTotal.toFixed(2);
-                    }
-                }
-
-                if (!liters || !pricePerLiter) {
-                    const lines = cleanedNumsStr.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-                    for (const line of lines) {
-                        if (/ддв|ddv|прод|вкупно|vkupno|испратница|датум|време/i.test(line)) continue;
-                        const nums = Array.from(line.matchAll(/\b(\d{1,4}[.,]\d{2,3})\b/g)).map(m => ({
-                            raw: m[1],
-                            val: this.normalizeReceiptNumber(m[1])
-                        }));
-                        if (nums.length >= 2) {
-                            const litCand = nums.find(n => /\d+[.,]\d{3}/.test(n.raw) && n.val > 1 && n.val < 1500);
-                            const prcCand = nums.find(n => n !== litCand && n.val >= 30 && n.val <= 250);
-                            if (litCand && prcCand) {
-                                liters = litCand.val.toFixed(2);
-                                pricePerLiter = prcCand.val.toFixed(2);
-                                if (!cost) cost = (Math.round(litCand.val * prcCand.val * 100) / 100).toFixed(2);
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                let km = '';
-                const kmMatch = rawStr.match(/(?:километража|kilometraza)[^\d\n]{0,25}(\d[\d\s]{3,8}\d)/i);
-                if (kmMatch) {
-                    const cleanKm = kmMatch[1].replace(/\s+/g, '');
-                    if (/^\d{5,7}$/.test(cleanKm)) km = cleanKm;
-                }
-                if (!km) {
-                    const standaloneKm = rawStr.match(/^\s*(\d{5,6})\s*$/m);
-                    if (standaloneKm) km = standaloneKm[1];
-                }
-
-                let plateRaw = '';
-                const vehMatch = rawStr.match(/(?:возило|vozilo)[^\w\n]{0,15}([A-ZА-ЯЅ0-9]{2}[\s-]*\d{3,4}[\s-]*[A-ZА-ЯЅ0-9]{2})/i)
-                    || rawStr.match(/\b([A-ZА-ЯЅ]{2}[\s-]*\d{4}[\s-]*[A-ZА-ЯЅ]{2})\b/i);
-                if (vehMatch) {
-                    plateRaw = vehMatch[1].replace(/[\s-]+/g, '').toUpperCase();
-                }
-
-                let driverRaw = '';
-                const drvMatch = rawStr.match(/(?:возач|vozac)[^\w\n]{0,12}([A-ZА-ЯЃЌЉЊЏЧШЖa-zа-яѓќљњџчшж\s]{3,35})/i);
-                if (drvMatch) {
-                    driverRaw = drvMatch[1].split(/\r?\n/)[0].trim();
-                }
-
-                return { date, type, liters, pricePerLiter, cost, km, plateRaw, driverRaw };
-            },
-
-            applyParsedFuelReceipt(p) {
-                if (!p) return;
-
-                ['fLiters', 'fPricePerLiter', 'fCost', 'fKm'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.value = '';
-                });
-
-                if (p.date && document.getElementById('fDate')) document.getElementById('fDate').value = p.date;
-                if (p.type && document.getElementById('fType')) document.getElementById('fType').value = p.type;
-                if (p.liters && document.getElementById('fLiters')) document.getElementById('fLiters').value = p.liters;
-                if (p.pricePerLiter && document.getElementById('fPricePerLiter')) document.getElementById('fPricePerLiter').value = p.pricePerLiter;
-                if (p.cost && document.getElementById('fCost')) document.getElementById('fCost').value = p.cost;
-                if (p.km && document.getElementById('fKm')) document.getElementById('fKm').value = p.km;
-
-                const normalizePlate = str => {
-                    const homoglyphs = {
-                        'А': 'A', 'В': 'B', 'Е': 'E', 'Ѕ': 'S', 'И': 'I', 'Ј': 'J',
-                        'К': 'K', 'М': 'M', 'Н': 'H', 'О': 'O', 'Р': 'P', 'С': 'C',
-                        'Т': 'T', 'У': 'Y', 'Х': 'X'
-                    };
-                    return String(str || '')
-                        .toUpperCase()
-                        .split('')
-                        .map(ch => homoglyphs[ch] || ch)
-                        .join('')
-                        .replace(/[^A-Z0-9]/g, '');
-                };
-
-                if (document.getElementById('fVehicle')) {
-                    const normTarget = normalizePlate(p.plateRaw);
-                    let matchedPlate = '';
-                    const allPlates = Object.keys(this.vehiclesMap || {});
-                    if (normTarget) {
-                        matchedPlate = allPlates.find(pl => normalizePlate(pl) === normTarget) || '';
-                        if (!matchedPlate && normTarget.length >= 6) {
-                            matchedPlate = allPlates.find(pl => {
-                                const np = normalizePlate(pl);
-                                if (np.length !== normTarget.length) return false;
-                                let diff = 0;
-                                for (let i = 0; i < np.length; i++) {
-                                    if (np[i] !== normTarget[i]) diff++;
-                                }
-                                return diff <= 1;
-                            }) || '';
-                        }
-                    }
-                    document.getElementById('fVehicle').value = matchedPlate;
-                }
-
-                if (document.getElementById('fDriver')) {
-                    const sel = document.getElementById('fDriver');
-                    sel.value = '';
-                    if (p.driverRaw) {
-                        const aliases = {
-                            'ibro': 'ибрахим',
-                            'ибро': 'ибрахим',
-                            'ricina': 'личина',
-                            'рицина': 'личина'
-                        };
-                        const normalizeDriverText = txt => {
-                            const cyr = this.latinToCyrillic(String(txt || '').toLowerCase());
-                            return cyr
-                                .split(/[^а-яѓќљњџчшж]+/)
-                                .filter(Boolean)
-                                .map(w => aliases[w] || w)
-                                .join(' ')
-                                .trim();
-                        };
-
-                        const targetNorm = normalizeDriverText(p.driverRaw);
-                        const targetTokens = targetNorm.split(/\s+/).filter(Boolean);
-
-                        const opt = Array.from(sel.options).find(o => {
-                            if (!o.value) return false;
-                            const optNorm = normalizeDriverText(o.value);
-                            if (!optNorm) return false;
-                            if (optNorm.includes(targetNorm) || targetNorm.includes(optNorm)) return true;
-                            const firstToken = targetTokens[0] || '';
-                            const lastToken = targetTokens[targetTokens.length - 1] || '';
-                            const hasFirst = firstToken && (optNorm.includes(firstToken) || (firstToken.length >= 3 && optNorm.includes(firstToken.slice(0, 3))));
-                            const hasLast = lastToken && lastToken !== firstToken && (optNorm.includes(lastToken) || (lastToken.length >= 3 && optNorm.includes(lastToken.slice(1))));
-                            return Boolean(hasFirst && (targetTokens.length === 1 || hasLast));
-                        });
-                        if (opt) sel.value = opt.value;
-                    }
-                }
-
-                this.onFuelContextChange();
-            },
-
             init() {
-                this.loadSavedGeminiApiKey();
                 auth.onAuthStateChanged(user => {
                     const loginScreen = document.getElementById('loginScreen');
                     const appShell = document.getElementById('appShell');
@@ -2231,16 +1774,55 @@
             resetDashboardFilters() { document.getElementById('repStartDate').value = ''; document.getElementById('repEndDate').value = ''; document.getElementById('repFuelType').value = 'ALL'; this.generateDashboardReport(); },
             toggleAnalyticsVehicles(state) { document.querySelectorAll('.analytics-veh-cb').forEach(cb => cb.checked = state); this.updateAnalytics(); },
 
+            computeVehiclePeriodKmAndAvg(plate, fuelObj, sDate, eDate, fuelTypeFilter = null) {
+                const readings = Object.values(fuelObj || {})
+                    .filter(f => f.vehicle === plate && (!sDate || (f.date && f.date >= sDate)) && (!eDate || (f.date && f.date <= eDate)))
+                    .map(f => ({
+                        date: f.date || '',
+                        type: f.type || 'Дизел',
+                        km: parseFloat(f.km),
+                        liters: parseFloat(f.liters) || 0
+                    }))
+                    .filter(r => !Number.isNaN(r.km) && r.km > 0)
+                    .sort((a, b) => a.km - b.km || a.date.localeCompare(b.date));
+
+                if (readings.length < 2) {
+                    return { km: 0, liters: 0, avg: null };
+                }
+
+                const minKm = readings[0].km;
+                const maxKm = readings[readings.length - 1].km;
+                const kmSpan = Math.max(0, maxKm - minKm);
+
+                const matchingLater = readings.slice(1).filter(r => !fuelTypeFilter || r.type === fuelTypeFilter);
+                const litersSum = matchingLater.reduce((acc, r) => acc + r.liters, 0);
+
+                const avg = (kmSpan > 0 && litersSum > 0) ? ((litersSum / kmSpan) * 100) : null;
+                return { km: kmSpan, liters: litersSum, avg };
+            },
+
             updateAnalytics() {
-                const sDate = document.getElementById('repStartDate')?.value || '', eDate = document.getElementById('repEndDate')?.value || '', selType = document.getElementById('repFuelType')?.value || 'ALL';
-                const plates = new Set(Array.from(document.querySelectorAll('.analytics-veh-cb:checked')).map(cb => cb.value)), { vehicles, fuel } = this.dashCache;
-                let totalL = 0, totalC = 0; const byT = {};
+                const sDate = document.getElementById('repStartDate')?.value || '';
+                const eDate = document.getElementById('repEndDate')?.value || '';
+                const selType = document.getElementById('repFuelType')?.value || 'ALL';
+                const plates = new Set(Array.from(document.querySelectorAll('.analytics-veh-cb:checked')).map(cb => cb.value));
+                const { vehicles, fuel } = this.dashCache;
+
+                let totalL = 0, totalC = 0;
+                const byT = {};
 
                 Object.values(fuel || {}).forEach(f => {
                     if (!plates.has(f.vehicle) || (sDate && (!f.date || f.date < sDate)) || (eDate && (!f.date || f.date > eDate))) return;
-                    const ft = f.type || 'Дизел', l = parseFloat(f.liters) || 0, c = parseFloat(f.cost) || 0;
-                    if (!byT[ft]) byT[ft] = { liters: 0, cost: 0 }; byT[ft].liters += l; byT[ft].cost += c;
-                    if (selType === 'ALL' || ft === selType) { totalL += l; totalC += c; }
+                    const ft = f.type || 'Дизел';
+                    const l = parseFloat(f.liters) || 0;
+                    const c = parseFloat(f.cost) || 0;
+                    if (!byT[ft]) byT[ft] = { liters: 0, cost: 0 };
+                    byT[ft].liters += l;
+                    byT[ft].cost += c;
+                    if (selType === 'ALL' || ft === selType) {
+                        totalL += l;
+                        totalC += c;
+                    }
                 });
 
                 document.getElementById('analyticsFuelBadge').innerText = selType === 'ALL' ? 'Сите горива' : selType;
@@ -2253,58 +1835,56 @@
                     bd.innerHTML = types.map(t => `<div class="flex justify-between text-[11px]"><span class="text-slate-400">${t}</span><span class="text-slate-200 font-semibold">${(Math.round(byT[t].liters * 100) / 100).toLocaleString()} L • ${Math.round(byT[t].cost).toLocaleString()} ден.</span></div>`).join('');
                 }
 
-                let totalKm = 0;
-                let consumptionLiters = 0;
+                const typesToMeasure = selType === 'ALL' ? ['Бензин', 'Плин (LPG)', 'Дизел'] : [selType];
+                const perTypeStats = {};
+                typesToMeasure.forEach(t => { perTypeStats[t] = { km: 0, liters: 0 }; });
+
+                let totalAllKm = 0;
                 const kmPerVeh = [];
 
                 Object.keys(vehicles || {}).forEach(vKey => {
                     const v = vehicles[vKey];
                     if (!v?.plate || !plates.has(v.plate)) return;
 
-                    const vFuelAllPeriod = Object.values(fuel || {})
-                        .filter(f => f.vehicle === v.plate && (!sDate || (f.date && f.date >= sDate)) && (!eDate || (f.date && f.date <= eDate)))
-                        .map(f => ({
-                            date: f.date || '',
-                            type: f.type || 'Дизел',
-                            km: parseFloat(f.km),
-                            liters: parseFloat(f.liters) || 0
-                        }))
-                        .filter(r => !Number.isNaN(r.km) && r.km > 0)
-                        .sort((a, b) => a.km - b.km || a.date.localeCompare(b.date));
+                    const allVehSpan = this.computeVehiclePeriodKmAndAvg(v.plate, fuel, sDate, eDate, null);
+                    totalAllKm += allVehSpan.km;
 
-                    let vKm = 0;
-                    let vAvgText = '-';
-
-                    if (vFuelAllPeriod.length >= 2) {
-                        const firstEntry = vFuelAllPeriod[0];
-                        const lastEntry = vFuelAllPeriod[vFuelAllPeriod.length - 1];
-                        vKm = Math.max(0, lastEntry.km - firstEntry.km);
-
-                        const subsequentRefuels = vFuelAllPeriod.slice(1).filter(r => selType === 'ALL' || r.type === selType);
-                        const vUsedLiters = subsequentRefuels.reduce((acc, r) => acc + r.liters, 0);
-
-                        if (vKm > 0 && vUsedLiters > 0) {
-                            consumptionLiters += vUsedLiters;
-                            vAvgText = `${((vUsedLiters / vKm) * 100).toFixed(1)} L/100км`;
+                    const badges = [];
+                    typesToMeasure.forEach(t => {
+                        const st = this.computeVehiclePeriodKmAndAvg(v.plate, fuel, sDate, eDate, t);
+                        if (st.km > 0 && st.liters > 0) {
+                            perTypeStats[t].km += st.km;
+                            perTypeStats[t].liters += st.liters;
+                            const avgVal = ((st.liters / st.km) * 100).toFixed(1);
+                            badges.push(`<span class="text-emerald-400 font-semibold">${t}: ${avgVal} L/100км</span>`);
                         }
-                    }
+                    });
 
-                    totalKm += vKm;
                     kmPerVeh.push(`
-                        <div class="flex justify-between items-center text-[11px] gap-2">
-                            <span class="text-slate-300 truncate">${v.model} (${v.plate})</span>
-                            <span class="text-right shrink-0">
-                                <span class="text-blue-300 font-bold">${vKm.toLocaleString()} км</span>
-                                ${vAvgText !== '-' ? `<span class="text-emerald-400 font-semibold ml-1.5">(${vAvgText})</span>` : ''}
-                            </span>
+                        <div class="bg-slate-900/70 border border-slate-800/80 rounded-lg px-2.5 py-1.5 space-y-0.5 text-[11px]">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-slate-200 font-semibold truncate">${v.model} (${v.plate})</span>
+                                <span class="text-blue-300 font-bold shrink-0">${allVehSpan.km.toLocaleString()} км</span>
+                            </div>
+                            ${badges.length > 0 ? `<div class="flex flex-wrap gap-x-2.5 gap-y-0.5">${badges.join('')}</div>` : `<div class="text-slate-500">Потребни се мин. 2 точења со км</div>`}
                         </div>
                     `);
                 });
 
-                document.getElementById('analyticsTotalKm').innerText = totalKm.toLocaleString() + ' км';
-                document.getElementById('analyticsAvgConsumption').innerText = (totalKm > 0 && consumptionLiters > 0)
-                    ? `Просек: ${((consumptionLiters / totalKm) * 100).toFixed(1)} L / 100 км`
+                document.getElementById('analyticsTotalKm').innerText = totalAllKm.toLocaleString() + ' км';
+
+                const avgSummaryParts = [];
+                typesToMeasure.forEach(t => {
+                    const s = perTypeStats[t];
+                    if (s && s.km > 0 && s.liters > 0) {
+                        avgSummaryParts.push(`<div><span class="text-slate-300">${t}:</span> <span class="text-emerald-400 font-black">${((s.liters / s.km) * 100).toFixed(1)} L / 100 км</span></div>`);
+                    }
+                });
+
+                document.getElementById('analyticsAvgConsumption').innerHTML = avgSummaryParts.length > 0
+                    ? avgSummaryParts.join('')
                     : 'Просек: - (потребни се мин. 2 точења со км)';
+
                 document.getElementById('analyticsKmPerVehicle').innerHTML = kmPerVeh.join('') || '<div class="text-[11px] text-slate-500">Нема избрани возила</div>';
             },
 
