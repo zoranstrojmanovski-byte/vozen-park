@@ -77,6 +77,7 @@
             </div>
             <div class="max-w-7xl mx-auto px-4 pb-3 flex flex-wrap gap-2">
                 <button type="button" id="tab-dashboard" onclick="app.switchTab('dashboard')" class="tab-btn active border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Контролна Табла</button>
+                <button type="button" id="tab-analytics" onclick="app.switchTab('analytics')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Аналитика</button>
                 <button type="button" id="tab-vehicles" onclick="app.switchTab('vehicles')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Возила</button>
                 <button type="button" id="tab-fuel" onclick="app.switchTab('fuel')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Гориво</button>
                 <button type="button" id="tab-service" onclick="app.switchTab('service')" class="tab-btn text-slate-300 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-bold transition">Сервиси</button>
@@ -190,6 +191,98 @@
                 </div>
 
                 <div id="vehicleCardsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- АНАЛИТИКА (ПОСЕБЕН ТАБ) -->
+            <section id="section-analytics" class="hidden space-y-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-end justify-between gap-4">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Од датум</label>
+                            <input type="date" id="anaStartDate" onchange="app.renderAnalyticsTab()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">До датум</label>
+                            <input type="date" id="anaEndDate" onchange="app.renderAnalyticsTab()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Возило</label>
+                            <select id="anaVehicle" onchange="app.renderAnalyticsTab()" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs"></select>
+                        </div>
+                        <button type="button" onclick="app.resetAnalyticsTabFilters()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3.5 py-2 rounded-xl text-xs">Ресетирај</button>
+                    </div>
+                    <div class="flex gap-2 no-print">
+                        <button type="button" onclick="app.exportAnalyticsCsv()" class="bg-pink-600 hover:bg-pink-500 text-white font-bold px-4 py-2 rounded-xl text-xs">
+                            <i class="fa-solid fa-file-csv mr-1"></i> Извези CSV
+                        </button>
+                        <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs">
+                            <i class="fa-solid fa-print mr-1"></i> Печати
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Гориво</div>
+                        <div id="anaFuelTotal" class="text-xl font-black text-pink-400 mt-1">0 ден.</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Сервиси</div>
+                        <div id="anaServiceTotal" class="text-xl font-black text-emerald-400 mt-1">0 ден.</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Патарини</div>
+                        <div id="anaTollsTotal" class="text-xl font-black text-blue-300 mt-1">0 ден.</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div class="text-xs text-slate-400">Регистрации</div>
+                        <div id="anaRegsTotal" class="text-xl font-black text-amber-400 mt-1">0 ден.</div>
+                    </div>
+                    <div class="bg-slate-900 border border-pink-500/40 rounded-2xl p-4 col-span-2 lg:col-span-1">
+                        <div class="text-xs text-pink-300">Вкупно период</div>
+                        <div id="anaGrandTotal" class="text-xl font-black text-white mt-1">0 ден.</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <h3 class="text-base font-black text-white"><i class="fa-solid fa-calendar-days text-pink-500 mr-1.5"></i> Трошоци по Месец</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                                    <th class="py-2 px-3">Месец</th>
+                                    <th class="py-2 px-3">Гориво</th>
+                                    <th class="py-2 px-3">Сервиси</th>
+                                    <th class="py-2 px-3">Патарини</th>
+                                    <th class="py-2 px-3">Регистрации</th>
+                                    <th class="py-2 px-3 text-right">Вкупно</th>
+                                </tr>
+                            </thead>
+                            <tbody id="analyticsMonthlyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <h3 class="text-base font-black text-white"><i class="fa-solid fa-chart-column text-pink-500 mr-1.5"></i> Споредба по Возило (Бензин / Плин / Дизел)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                                    <th class="py-2 px-3">Возило</th>
+                                    <th class="py-2 px-3">Бензин (L / просек)</th>
+                                    <th class="py-2 px-3">Плин (L / просек)</th>
+                                    <th class="py-2 px-3">Дизел (L / просек)</th>
+                                    <th class="py-2 px-3">Сервиси</th>
+                                    <th class="py-2 px-3">Патарини</th>
+                                    <th class="py-2 px-3">Регистрации</th>
+                                    <th class="py-2 px-3 text-right">Вкупно</th>
+                                </tr>
+                            </thead>
+                            <tbody id="analyticsVehiclesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
             </section>
 
             <!-- ВОЗИЛА -->
@@ -759,7 +852,7 @@
             logoutUser() { auth.signOut(); },
 
             switchTab(tab) {
-                ['dashboard', 'vehicles', 'fuel', 'service', 'tolls', 'regs'].forEach(t => {
+                ['dashboard', 'analytics', 'vehicles', 'fuel', 'service', 'tolls', 'regs'].forEach(t => {
                     const sec = document.getElementById('section-' + t);
                     const btn = document.getElementById('tab-' + t);
                     if (sec) sec.classList.toggle('hidden', t !== tab);
@@ -768,12 +861,129 @@
                         btn.classList.toggle('text-slate-300', t !== tab);
                     }
                 });
+                if (tab === 'analytics') this.renderAnalyticsTab();
             },
 
             shareReport() {
                 const url = window.location.href;
                 if (navigator.share) navigator.share({ title: 'Возен Парк • Сара Фешн', url }).catch(() => {});
                 else navigator.clipboard.writeText(url).then(() => alert('Линкот е копиран!'));
+            },
+
+            resetAnalyticsTabFilters() {
+                document.getElementById('anaStartDate').value = '';
+                document.getElementById('anaEndDate').value = '';
+                document.getElementById('anaVehicle').value = '';
+                this.renderAnalyticsTab();
+            },
+
+            renderAnalyticsTab() {
+                const sDate = document.getElementById('anaStartDate')?.value || '';
+                const eDate = document.getElementById('anaEndDate')?.value || '';
+                const selVeh = document.getElementById('anaVehicle')?.value || '';
+                const inP = d => (!sDate || (d && d >= sDate)) && (!eDate || (d && d <= eDate));
+                const matchV = v => !selVeh || v === selVeh;
+
+                let fuelSum = 0, srvSum = 0, tollSum = 0, regSum = 0;
+                const monthly = new Map();
+                const ensureMonth = m => {
+                    const key = m || 'Без датум';
+                    if (!monthly.has(key)) monthly.set(key, { fuel: 0, service: 0, tolls: 0, regs: 0 });
+                    return monthly.get(key);
+                };
+
+                const vehStats = new Map();
+                Object.values(this.allVehiclesData || {}).forEach(v => {
+                    if (!v?.plate || !matchV(v.plate)) return;
+                    vehStats.set(v.plate, {
+                        plate: v.plate,
+                        label: `${v.model || v.plate} (${v.plate})`,
+                        fuelCost: 0, serviceCost: 0, tollCost: 0, regCost: 0,
+                        byType: {
+                            'Бензин': { liters: 0, cost: 0, avg: null },
+                            'Плин (LPG)': { liters: 0, cost: 0, avg: null },
+                            'Дизел': { liters: 0, cost: 0, avg: null }
+                        }
+                    });
+                });
+
+                Object.values(this.allFuelData || {}).forEach(f => {
+                    if (!matchV(f.vehicle) || !inP(f.date)) return;
+                    const c = Number(f.cost) || 0, l = parseFloat(f.liters) || 0, t = f.type || 'Дизел';
+                    fuelSum += c;
+                    ensureMonth((f.date || '').slice(0, 7)).fuel += c;
+                    if (vehStats.has(f.vehicle)) {
+                        const vs = vehStats.get(f.vehicle);
+                        vs.fuelCost += c;
+                        if (!vs.byType[t]) vs.byType[t] = { liters: 0, cost: 0, avg: null };
+                        vs.byType[t].liters += l;
+                        vs.byType[t].cost += c;
+                    }
+                });
+
+                Object.values(this.allServicesData || {}).forEach(s => {
+                    if (!matchV(s.vehicle) || !inP(s.date)) return;
+                    const c = Number(s.totalInvoice || s.cost) || 0;
+                    srvSum += c;
+                    ensureMonth((s.date || '').slice(0, 7)).service += c;
+                    if (vehStats.has(s.vehicle)) vehStats.get(s.vehicle).serviceCost += c;
+                });
+
+                Object.values(this.allTollsData || {}).forEach(t => {
+                    if (!matchV(t.vehicle) || !inP(t.date)) return;
+                    const c = Number(t.cost) || 0;
+                    tollSum += c;
+                    ensureMonth((t.date || '').slice(0, 7)).tolls += c;
+                    if (vehStats.has(t.vehicle)) vehStats.get(t.vehicle).tollCost += c;
+                });
+
+                Object.values(this.allRegsData || {}).forEach(r => {
+                    if (!matchV(r.vehicle) || !inP(r.date)) return;
+                    const c = Number(r.cost) || 0;
+                    regSum += c;
+                    ensureMonth((r.date || '').slice(0, 7)).regs += c;
+                    if (vehStats.has(r.vehicle)) vehStats.get(r.vehicle).regCost += c;
+                });
+
+                const grand = fuelSum + srvSum + tollSum + regSum;
+                document.getElementById('anaFuelTotal').innerText = Math.round(fuelSum).toLocaleString() + ' ден.';
+                document.getElementById('anaServiceTotal').innerText = Math.round(srvSum).toLocaleString() + ' ден.';
+                document.getElementById('anaTollsTotal').innerText = Math.round(tollSum).toLocaleString() + ' ден.';
+                document.getElementById('anaRegsTotal').innerText = Math.round(regSum).toLocaleString() + ' ден.';
+                document.getElementById('anaGrandTotal').innerText = Math.round(grand).toLocaleString() + ' ден.';
+
+                const mRows = Array.from(monthly.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+                document.getElementById('analyticsMonthlyBody').innerHTML = mRows.map(([m, d]) => {
+                    const tot = d.fuel + d.service + d.tolls + d.regs;
+                    return `<tr class="border-b border-slate-800/50"><td class="py-2.5 px-3 font-bold text-white">${this.escapeHtml(m)}</td><td class="py-2.5 px-3 text-pink-300">${Math.round(d.fuel).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-emerald-300">${Math.round(d.service).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-blue-300">${Math.round(d.tolls).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-amber-300">${Math.round(d.regs).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-right font-black text-white">${Math.round(tot).toLocaleString()} ден.</td></tr>`;
+                }).join('') || `<tr><td colspan="6" class="text-center py-6 text-slate-400">Нема податоци за избраниот период.</td></tr>`;
+
+                const fmtType = (vs, typeName) => {
+                    const bt = vs.byType[typeName] || { liters: 0, cost: 0 };
+                    const st = this.computeVehiclePeriodKmAndAvg(vs.plate, this.allFuelData, sDate, eDate, typeName);
+                    const avgTxt = st.avg !== null ? `${st.avg.toFixed(1)} L/100` : '-';
+                    return `<div class="text-xs"><span class="text-white font-semibold">${(Math.round(bt.liters * 100) / 100).toLocaleString()} L</span> <span class="text-emerald-400">(${avgTxt})</span></div>`;
+                };
+
+                const vRows = Array.from(vehStats.values()).sort((a, b) => a.label.localeCompare(b.label, 'mk'));
+                document.getElementById('analyticsVehiclesBody').innerHTML = vRows.map(vs => {
+                    const tot = vs.fuelCost + vs.serviceCost + vs.tollCost + vs.regCost;
+                    return `<tr class="border-b border-slate-800/50"><td class="py-2.5 px-3 font-bold text-white">${this.escapeHtml(vs.label)}</td><td class="py-2.5 px-3">${fmtType(vs, 'Бензин')}</td><td class="py-2.5 px-3">${fmtType(vs, 'Плин (LPG)')}</td><td class="py-2.5 px-3">${fmtType(vs, 'Дизел')}</td><td class="py-2.5 px-3 text-emerald-300">${Math.round(vs.serviceCost).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-blue-300">${Math.round(vs.tollCost).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-amber-300">${Math.round(vs.regCost).toLocaleString()} ден.</td><td class="py-2.5 px-3 text-right font-black text-pink-400">${Math.round(tot).toLocaleString()} ден.</td></tr>`;
+                }).join('') || `<tr><td colspan="8" class="text-center py-6 text-slate-400">Нема возила.</td></tr>`;
+            },
+
+            exportAnalyticsCsv() {
+                const rows = [['Месец', 'Гориво (ден.)', 'Сервиси (ден.)', 'Патарини (ден.)', 'Регистрации (ден.)', 'Вкупно (ден.)']];
+                document.querySelectorAll('#analyticsMonthlyBody tr').forEach(tr => {
+                    const cols = Array.from(tr.querySelectorAll('td')).map(td => `"${td.innerText.replace(/"/g, '""')}"`);
+                    if (cols.length === 6) rows.push(cols);
+                });
+                const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'sara-fashion-analitika.csv';
+                a.click();
             },
 
             parseRoutesList(raw) {
@@ -1524,8 +1734,8 @@
 
                 db.ref('vehicles').on('value', snapshot => {
                     const data = snapshot.val() || {}; this.allVehiclesData = data; this.vehiclesMap = {};
-                    const selects = ['fVehicle', 'tVehicle', 'bulkVehicle', 'regVehicle', 'modalSVehicle', 'filterFVehicle', 'filterSVehicle', 'filterTVehicle'], prev = {};
-                    selects.forEach(id => { const el = document.getElementById(id); if (el) { prev[id] = el.value; el.innerHTML = id.startsWith('filter') ? '<option value="">-- Сите возила --</option>' : '<option value="">-- Избери возило --</option>'; } });
+                    const selects = ['fVehicle', 'tVehicle', 'bulkVehicle', 'regVehicle', 'modalSVehicle', 'filterFVehicle', 'filterSVehicle', 'filterTVehicle', 'anaVehicle'], prev = {};
+                    selects.forEach(id => { const el = document.getElementById(id); if (el) { prev[id] = el.value; el.innerHTML = (id.startsWith('filter') || id === 'anaVehicle') ? '<option value="">-- Сите возила --</option>' : '<option value="">-- Избери возило --</option>'; } });
                     const driversSet = new Set(), today = new Date();
                     let totalCount = 0, expiringCount = 0;
                     Object.keys(data).forEach(k => {
@@ -1540,19 +1750,19 @@
                         driversSet.forEach(d => el.innerHTML += `<option value="${this.escapeJsArg(d)}">${this.escapeHtml(d)}</option>`); if (ov) el.value = ov;
                     });
                     document.getElementById('statTotalVehicles').innerText = totalCount; document.getElementById('statExpiring').innerText = expiringCount;
-                    this.renderVehiclesTable(); this.renderFuelTable(); this.renderServicesTable(); this.renderTollsTable(); this.updateServiceNotifications(); this.generateDashboardReport();
+                    this.renderVehiclesTable(); this.renderFuelTable(); this.renderServicesTable(); this.renderTollsTable(); this.updateServiceNotifications(); this.generateDashboardReport(); this.renderAnalyticsTab();
                 });
 
-                db.ref('fuel').on('value', s => { this.allFuelData = s.val() || {}; this.renderFuelTable(); this.autoFillAllWaybillGaps(); this.generateDashboardReport(); });
-                db.ref('service').on('value', s => { this.allServicesData = s.val() || {}; this.renderVehiclesTable(); this.renderServicesTable(); this.updateServiceNotifications(); this.generateDashboardReport(); });
+                db.ref('fuel').on('value', s => { this.allFuelData = s.val() || {}; this.renderFuelTable(); this.autoFillAllWaybillGaps(); this.generateDashboardReport(); this.renderAnalyticsTab(); });
+                db.ref('service').on('value', s => { this.allServicesData = s.val() || {}; this.renderVehiclesTable(); this.renderServicesTable(); this.updateServiceNotifications(); this.generateDashboardReport(); this.renderAnalyticsTab(); });
 
                 db.ref('registrations').on('value', snapshot => {
                     const data = snapshot.val() || {}, tbody = document.getElementById('regsTableBody');
                     this.allRegsData = data;
                     tbody.innerHTML = '';
-                    if (Object.keys(data).length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Нема внесено регистрации.</td></tr>`; this.generateDashboardReport(); return; }
+                    if (Object.keys(data).length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Нема внесено регистрации.</td></tr>`; this.generateDashboardReport(); this.renderAnalyticsTab(); return; }
                     Object.keys(data).forEach(k => { const r = data[k]; tbody.innerHTML += `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30"><td class="py-3 px-3 text-slate-300">${this.escapeHtml(r.date || '-')}</td><td class="py-3 px-3 font-medium text-white">${this.escapeHtml(r.vehicle)}</td><td class="py-3 px-3 text-amber-400">${this.escapeHtml(r.type)}</td><td class="py-3 px-3">${this.escapeHtml(r.desc || '-')}</td><td class="py-3 px-3 text-pink-400 font-bold">${Number(r.cost).toLocaleString()} ден.</td><td class="py-3 px-3 text-right space-x-1"><button type="button" onclick="app.editRegCost('${this.escapeJsArg(k)}', '${this.escapeJsArg(r.vehicle)}', '${this.escapeJsArg(r.type)}', '${this.escapeJsArg(r.desc || '')}', '${this.escapeJsArg(r.cost)}', '${this.escapeJsArg(r.date || '')}')" class="text-amber-400 bg-amber-950/40 border border-amber-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="app.removeRecord('registrations', '${this.escapeJsArg(k)}')" class="text-red-400 bg-red-950/40 border border-red-900/50 px-2.5 py-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
-                    this.generateDashboardReport();
+                    this.generateDashboardReport(); this.renderAnalyticsTab();
                 });
 
                 db.ref('tolls').on('value', snapshot => {
@@ -1565,7 +1775,7 @@
                         [fS.val(), sS.val(), rS.val()].forEach(obj => { if (obj) Object.values(obj).forEach(x => sAll += Number(x.totalInvoice || x.cost) || 0); });
                         document.getElementById('statTotalCosts').innerText = (sAll + totalTollsSum).toLocaleString() + ' ден.';
                     });
-                    this.generateDashboardReport();
+                    this.generateDashboardReport(); this.renderAnalyticsTab();
                 });
             },
 
