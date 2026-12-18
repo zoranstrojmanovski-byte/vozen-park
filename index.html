@@ -464,7 +464,7 @@
                         <div>
                             <div class="text-[11px] uppercase tracking-wider font-extrabold text-pink-400">Само за читање • Не ги менува податоците</div>
                             <h2 class="text-lg font-black text-white mt-0.5"><i class="fa-solid fa-table-cells text-pink-500 mr-1.5"></i> Аналитички Табели за Презентација</h2>
-                            <p class="text-xs text-slate-400 mt-0.5">Ги влече податоците во живо од Гориво, Патарини, Сервиси и Регистрации со избор за групно или одвоено прикажување.</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Ги влече податоците во живо од Гориво, Патарини, Сервиси и Регистрации со километри и избор за 1 период (Без П2).</p>
                         </div>
                         <div class="flex flex-wrap gap-2 no-print">
                             <button type="button" onclick="app.downloadReportExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs">
@@ -746,7 +746,7 @@
                 else navigator.clipboard.writeText(url).then(() => alert('Линкот е копиран!'));
             },
 
-            /* =================== ИЗВЕШТАИ (ЧИСТ EXCEL + БЕЗ П2) =================== */
+            /* =================== ИЗВЕШТАИ (КИЛОМЕТРИ + БЕЗ П2 + ЧИСТ EXCEL) =================== */
             setReportYearsPreset(y1, y2, m1, m2) {
                 document.getElementById('repP1Start').value = `${y1}-01-01`;
                 document.getElementById('repP1End').value = `${y1}-12-31`;
@@ -905,6 +905,8 @@
                     const exportRows = rows.map(r => {
                         const v1 = Math.round(getVal1(r));
                         const v2 = Math.round(getVal2(r));
+                        const kmV1 = Math.round(r.s1.km || 0);
+                        const kmV2 = Math.round(r.s2.km || 0);
                         const dKm1 = r.s1.km > 0 ? Number((v1 / r.s1.km).toFixed(2)) : 0;
                         const dKm2 = r.s2.km > 0 ? Number((v2 / r.s2.km).toFixed(2)) : 0;
                         const ownRef = hideP2 ? r.s1.totalCost : r.s2.totalCost;
@@ -913,7 +915,7 @@
                             ? (totRef > 0 ? (valRef / totRef) : 0)
                             : (ownRef > 0 ? (valRef / ownRef) : 0);
                         const extraVal = extraSpec ? Math.round(extraSpec.getVal(r)) : null;
-                        return { model: r.model, plate: r.plate, v1, v2, dKm1, dKm2, shareNum, extraVal, ownTotal1: Math.round(r.s1.totalCost), ownTotal2: Math.round(r.s2.totalCost) };
+                        return { model: r.model, plate: r.plate, v1, v2, kmV1, kmV2, dKm1, dKm2, shareNum, extraVal, ownTotal1: Math.round(r.s1.totalCost), ownTotal2: Math.round(r.s2.totalCost) };
                     });
 
                     this.lastReportExportRows.push({
@@ -926,12 +928,14 @@
                         p2M,
                         extraSpec: extraSpec ? { label: extraSpec.label } : null,
                         rows: exportRows,
-                        totals: { t1: Math.round(t1), t2: Math.round(t2), totV1: Math.round(totV1), totV2: Math.round(totV2), km1: Number(km1.toFixed(2)), km2: Number(km2.toFixed(2)), totShareText }
+                        totals: { t1: Math.round(t1), t2: Math.round(t2), totKm1: Math.round(totKm_1), totKm2: Math.round(totKm_2), totV1: Math.round(totV1), totV2: Math.round(totV2), km1: Number(km1.toFixed(2)), km2: Number(km2.toFixed(2)), totShareText }
                     });
 
                     const extraTh = extraSpec ? `<th class="py-2.5 px-3 text-right">${extraSpec.label}</th>` : '';
                     const bodyHtml = rows.map(r => {
                         const v1 = getVal1(r), v2 = getVal2(r), d = v2 - v1;
+                        const kmV1 = Math.round(r.s1.km || 0);
+                        const kmV2 = Math.round(r.s2.km || 0);
                         const dKm1 = r.s1.km > 0 ? (v1 / r.s1.km).toFixed(2) : '0.00';
                         const dKm2 = r.s2.km > 0 ? (v2 / r.s2.km).toFixed(2) : '0.00';
                         const ownRef = hideP2 ? r.s1.totalCost : r.s2.totalCost;
@@ -948,6 +952,7 @@
                             <td class="py-2.5 px-3 text-right whitespace-nowrap">${this.formatPctDiff(v1, v2)}</td>
                         `;
                         const p2AvgCell = hideP2 ? '' : `<td class="py-2.5 px-3 text-right text-slate-300 whitespace-nowrap">${Math.round(v2 / p2M).toLocaleString()}</td>`;
+                        const p2KmCol = hideP2 ? '' : `<td class="py-2.5 px-3 text-right text-blue-300 whitespace-nowrap">${kmV2.toLocaleString()}</td>`;
                         const p2KmCell = hideP2 ? '' : `<td class="py-2.5 px-3 text-right font-bold whitespace-nowrap">${dKm2}</td>`;
 
                         return `<tr class="border-b border-slate-800/60 hover:bg-slate-800/30">
@@ -957,6 +962,8 @@
                             ${p2Cells}
                             <td class="py-2.5 px-3 text-right text-slate-300 whitespace-nowrap">${Math.round(v1 / p1M).toLocaleString()}</td>
                             ${p2AvgCell}
+                            <td class="py-2.5 px-3 text-right text-blue-300 whitespace-nowrap">${kmV1.toLocaleString()}</td>
+                            ${p2KmCol}
                             <td class="py-2.5 px-3 text-right whitespace-nowrap">${dKm1}</td>
                             ${p2KmCell}
                             ${extraTd}
@@ -970,6 +977,7 @@
                         <th class="py-2.5 px-3 text-right">Промена</th>
                     `;
                     const p2AvgHead = hideP2 ? '' : `<th class="py-2.5 px-3 text-right">Мес. П2</th>`;
+                    const p2KmColHead = hideP2 ? '' : `<th class="py-2.5 px-3 text-right">Км П2</th>`;
                     const p2KmHead = hideP2 ? '' : `<th class="py-2.5 px-3 text-right">Ден./км П2</th>`;
 
                     const p2TotCells = hideP2 ? '' : `
@@ -978,8 +986,9 @@
                         <td class="py-2.5 px-3 text-right">${this.formatPctDiff(t1, t2)}</td>
                     `;
                     const p2TotAvg = hideP2 ? '' : `<td class="py-2.5 px-3 text-right">${Math.round(t2 / p2M).toLocaleString()}</td>`;
+                    const p2TotKmCol = hideP2 ? '' : `<td class="py-2.5 px-3 text-right text-blue-300">${Math.round(totKm_2).toLocaleString()}</td>`;
                     const p2TotKm = hideP2 ? '' : `<td class="py-2.5 px-3 text-right">${km2.toFixed(2)}</td>`;
-                    const colSpanEmpty = hideP2 ? 8 : 12;
+                    const colSpanEmpty = hideP2 ? 9 : 14;
 
                     return `<div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden print-card">
                         <div class="${badgeColor} px-4 py-2.5 flex items-center justify-between">
@@ -996,6 +1005,8 @@
                                         ${p2Head}
                                         <th class="py-2.5 px-3 text-right">Мес. П1</th>
                                         ${p2AvgHead}
+                                        <th class="py-2.5 px-3 text-right">Км П1</th>
+                                        ${p2KmColHead}
                                         <th class="py-2.5 px-3 text-right">Ден./км П1</th>
                                         ${p2KmHead}
                                         ${extraTh}
@@ -1011,6 +1022,8 @@
                                         ${p2TotCells}
                                         <td class="py-2.5 px-3 text-right">${Math.round(t1 / p1M).toLocaleString()}</td>
                                         ${p2TotAvg}
+                                        <td class="py-2.5 px-3 text-right text-blue-300">${Math.round(totKm_1).toLocaleString()}</td>
+                                        ${p2TotKmCol}
                                         <td class="py-2.5 px-3 text-right">${km1.toFixed(2)}</td>
                                         ${p2TotKm}
                                         ${extraSpec ? '<td class="py-2.5 px-3 text-right">-</td>' : ''}
@@ -1094,6 +1107,7 @@
                                     <td>${this.escapeHtml(r.plate)}</td>
                                     <td class="num">${r.v1}</td>
                                     <td class="num" x:fmla="${m1Formula}">${Math.round(r.v1 / p1M)}</td>
+                                    <td class="num">${r.kmV1}</td>
                                     <td class="dec">${r.dKm1.toFixed(2)}</td>
                                     ${extraCell}
                                     <td class="pct" x:fmla="${shareFormula}">0</td>
@@ -1115,6 +1129,8 @@
                                 <td class="pct" x:fmla="${pctFormula}">0</td>
                                 <td class="num" x:fmla="${m1Formula}">${Math.round(r.v1 / p1M)}</td>
                                 <td class="num" x:fmla="${m2Formula}">${Math.round(r.v2 / p2M)}</td>
+                                <td class="num">${r.kmV1}</td>
+                                <td class="num">${r.kmV2}</td>
                                 <td class="dec">${r.dKm1.toFixed(2)}</td>
                                 <td class="dec">${r.dKm2.toFixed(2)}</td>
                                 ${extraCell}
@@ -1124,15 +1140,15 @@
 
                         const extraHead = hasExtra ? `<th>${this.escapeHtml(tbl.extraSpec.label)}</th>` : '';
                         const extraTot = hasExtra ? `<td>-</td>` : '';
-                        const span = (hideP2 ? 5 : 11) + (hasExtra ? 1 : 0);
+                        const span = (hideP2 ? 7 : 13) + (hasExtra ? 1 : 0);
 
                         const headRow = hideP2
-                            ? `<th>Возило</th><th>Регистрација</th><th>П1 (ден.)</th><th>Мес. П1</th><th>Ден./км П1</th>${extraHead}<th>${this.escapeHtml(tbl.shareHeader)}</th>`
-                            : `<th>Возило</th><th>Регистрација</th><th>П1 (ден.)</th><th>П2 (ден.)</th><th>Разлика</th><th>Промена %</th><th>Мес. П1</th><th>Мес. П2</th><th>Ден./км П1</th><th>Ден./км П2</th>${extraHead}<th>${this.escapeHtml(tbl.shareHeader)}</th>`;
+                            ? `<th>Возило</th><th>Регистрација</th><th>П1 (ден.)</th><th>Мес. П1</th><th>Км П1</th><th>Ден./км П1</th>${extraHead}<th>${this.escapeHtml(tbl.shareHeader)}</th>`
+                            : `<th>Возило</th><th>Регистрација</th><th>П1 (ден.)</th><th>П2 (ден.)</th><th>Разлика</th><th>Промена %</th><th>Мес. П1</th><th>Мес. П2</th><th>Км П1</th><th>Км П2</th><th>Ден./км П1</th><th>Ден./км П2</th>${extraHead}<th>${this.escapeHtml(tbl.shareHeader)}</th>`;
 
                         const totCells = hideP2
-                            ? `<td class="num" x:fmla="=SUM(C${startRow}:C${endRow})">${tbl.totals.t1}</td><td class="num" x:fmla="=C${totRow}/${p1M}">${Math.round(tbl.totals.t1 / p1M)}</td><td class="dec">${tbl.totals.km1.toFixed(2)}</td>${extraTot}<td class="pct">${tbl.shareMode === 'budget' ? '1.0' : ''}</td>`
-                            : `<td class="num" x:fmla="=SUM(C${startRow}:C${endRow})">${tbl.totals.t1}</td><td class="num" x:fmla="=SUM(D${startRow}:D${endRow})">${tbl.totals.t2}</td><td class="signed" x:fmla="=D${totRow}-C${totRow}">${tbl.totals.t2 - tbl.totals.t1}</td><td class="pct" x:fmla="=IF(C${totRow}=0,0,(D${totRow}-C${totRow})/C${totRow})">0</td><td class="num" x:fmla="=C${totRow}/${p1M}">${Math.round(tbl.totals.t1 / p1M)}</td><td class="num" x:fmla="=D${totRow}/${p2M}">${Math.round(tbl.totals.t2 / p2M)}</td><td class="dec">${tbl.totals.km1.toFixed(2)}</td><td class="dec">${tbl.totals.km2.toFixed(2)}</td>${extraTot}<td class="pct">${tbl.shareMode === 'budget' ? '1.0' : ''}</td>`;
+                            ? `<td class="num" x:fmla="=SUM(C${startRow}:C${endRow})">${tbl.totals.t1}</td><td class="num" x:fmla="=C${totRow}/${p1M}">${Math.round(tbl.totals.t1 / p1M)}</td><td class="num" x:fmla="=SUM(E${startRow}:E${endRow})">${tbl.totals.totKm1}</td><td class="dec">${tbl.totals.km1.toFixed(2)}</td>${extraTot}<td class="pct">${tbl.shareMode === 'budget' ? '1.0' : ''}</td>`
+                            : `<td class="num" x:fmla="=SUM(C${startRow}:C${endRow})">${tbl.totals.t1}</td><td class="num" x:fmla="=SUM(D${startRow}:D${endRow})">${tbl.totals.t2}</td><td class="signed" x:fmla="=D${totRow}-C${totRow}">${tbl.totals.t2 - tbl.totals.t1}</td><td class="pct" x:fmla="=IF(C${totRow}=0,0,(D${totRow}-C${totRow})/C${totRow})">0</td><td class="num" x:fmla="=C${totRow}/${p1M}">${Math.round(tbl.totals.t1 / p1M)}</td><td class="num" x:fmla="=D${totRow}/${p2M}">${Math.round(tbl.totals.t2 / p2M)}</td><td class="num" x:fmla="=SUM(I${startRow}:I${endRow})">${tbl.totals.totKm1}</td><td class="num" x:fmla="=SUM(J${startRow}:J${endRow})">${tbl.totals.totKm2}</td><td class="dec">${tbl.totals.km1.toFixed(2)}</td><td class="dec">${tbl.totals.km2.toFixed(2)}</td>${extraTot}<td class="pct">${tbl.shareMode === 'budget' ? '1.0' : ''}</td>`;
 
                         return `
                         <table>
@@ -1157,8 +1173,8 @@
                 const lines = [];
                 this.lastReportExportRows.forEach(tbl => {
                     const headers = hideP2
-                        ? ['Возило', 'Регистрација', 'П1 (ден.)', 'Мес. П1', 'Ден./км П1']
-                        : ['Возило', 'Регистрација', 'П1 (ден.)', 'П2 (ден.)', 'Разлика', 'Промена %', 'Мес. П1', 'Мес. П2', 'Ден./км П1', 'Ден./км П2'];
+                        ? ['Возило', 'Регистрација', 'П1 (ден.)', 'Мес. П1', 'Км П1', 'Ден./км П1']
+                        : ['Возило', 'Регистрација', 'П1 (ден.)', 'П2 (ден.)', 'Разлика', 'Промена %', 'Мес. П1', 'Мес. П2', 'Км П1', 'Км П2', 'Ден./км П1', 'Ден./км П2'];
                     if (tbl.extraSpec) headers.push(tbl.extraSpec.label);
                     headers.push(tbl.shareHeader);
 
@@ -1166,8 +1182,8 @@
 
                     tbl.rows.forEach(r => {
                         const row = hideP2
-                            ? [r.model, r.plate, r.v1, Math.round(r.v1 / p1M), `"${r.dKm1.toFixed(2)}"`]
-                            : [r.model, r.plate, r.v1, r.v2, r.v2 - r.v1, this.formatPctDiff(r.v1, r.v2), Math.round(r.v1 / p1M), Math.round(r.v2 / p2M), `"${r.dKm1.toFixed(2)}"`, `"${r.dKm2.toFixed(2)}"`];
+                            ? [r.model, r.plate, r.v1, Math.round(r.v1 / p1M), r.kmV1, `"${r.dKm1.toFixed(2)}"`]
+                            : [r.model, r.plate, r.v1, r.v2, r.v2 - r.v1, this.formatPctDiff(r.v1, r.v2), Math.round(r.v1 / p1M), Math.round(r.v2 / p2M), r.kmV1, r.kmV2, `"${r.dKm1.toFixed(2)}"`, `"${r.dKm2.toFixed(2)}"`];
                         if (tbl.extraSpec) row.push(r.extraVal);
                         const share = hideP2
                             ? ((tbl.shareMode === 'budget') ? (tbl.totals.totV1 ? ((r.v1 / tbl.totals.totV1) * 100).toFixed(1) + '%' : '0.0%') : (r.ownTotal1 ? ((r.v1 / r.ownTotal1) * 100).toFixed(1) + '%' : '0.0%'))
@@ -1177,8 +1193,8 @@
                     });
 
                     const totRow = hideP2
-                        ? ['ВКУПНО', `${tbl.rows.length} возила`, tbl.totals.t1, Math.round(tbl.totals.t1 / p1M), `"${tbl.totals.km1.toFixed(2)}"`]
-                        : ['ВКУПНО', `${tbl.rows.length} возила`, tbl.totals.t1, tbl.totals.t2, tbl.totals.t2 - tbl.totals.t1, this.formatPctDiff(tbl.totals.t1, tbl.totals.t2), Math.round(tbl.totals.t1 / p1M), Math.round(tbl.totals.t2 / p2M), `"${tbl.totals.km1.toFixed(2)}"`, `"${tbl.totals.km2.toFixed(2)}"`];
+                        ? ['ВКУПНО', `${tbl.rows.length} возила`, tbl.totals.t1, Math.round(tbl.totals.t1 / p1M), tbl.totals.totKm1, `"${tbl.totals.km1.toFixed(2)}"`]
+                        : ['ВКУПНО', `${tbl.rows.length} возила`, tbl.totals.t1, tbl.totals.t2, tbl.totals.t2 - tbl.totals.t1, this.formatPctDiff(tbl.totals.t1, tbl.totals.t2), Math.round(tbl.totals.t1 / p1M), Math.round(tbl.totals.t2 / p2M), tbl.totals.totKm1, tbl.totals.totKm2, `"${tbl.totals.km1.toFixed(2)}"`, `"${tbl.totals.km2.toFixed(2)}"`];
                     if (tbl.extraSpec) totRow.push('-');
                     totRow.push(tbl.totals.totShareText);
                     lines.push(totRow.join('\t'), '');
@@ -1192,15 +1208,15 @@
                 const lines = [];
                 this.lastReportExportRows.forEach(tbl => {
                     const headers = hideP2
-                        ? ['Возило', 'Регистрација', 'П1', 'Мес. П1', 'Ден/км П1']
-                        : ['Возило', 'Регистрација', 'П1', 'П2', 'Разлика', 'Промена %', 'Мес. П1', 'Мес. П2', 'Ден/км П1', 'Ден/км П2'];
+                        ? ['Возило', 'Регистрација', 'П1', 'Мес. П1', 'Км П1', 'Ден/км П1']
+                        : ['Возило', 'Регистрација', 'П1', 'П2', 'Разлика', 'Промена %', 'Мес. П1', 'Мес. П2', 'Км П1', 'Км П2', 'Ден/км П1', 'Ден/км П2'];
                     if (tbl.extraSpec) headers.push(tbl.extraSpec.label);
                     headers.push(tbl.shareHeader);
                     lines.push(`"${tbl.title}"`, headers.map(h => `"${h}"`).join(','));
                     tbl.rows.forEach(r => {
                         const row = hideP2
-                            ? [r.model, r.plate, r.v1, Math.round(r.v1 / p1M), r.dKm1.toFixed(2)]
-                            : [r.model, r.plate, r.v1, r.v2, r.v2 - r.v1, this.formatPctDiff(r.v1, r.v2), Math.round(r.v1 / p1M), Math.round(r.v2 / p2M), r.dKm1.toFixed(2), r.dKm2.toFixed(2)];
+                            ? [r.model, r.plate, r.v1, Math.round(r.v1 / p1M), r.kmV1, r.dKm1.toFixed(2)]
+                            : [r.model, r.plate, r.v1, r.v2, r.v2 - r.v1, this.formatPctDiff(r.v1, r.v2), Math.round(r.v1 / p1M), Math.round(r.v2 / p2M), r.kmV1, r.kmV2, r.dKm1.toFixed(2), r.dKm2.toFixed(2)];
                         if (tbl.extraSpec) row.push(r.extraVal);
                         const share = hideP2
                             ? ((tbl.shareMode === 'budget') ? (tbl.totals.totV1 ? ((r.v1 / tbl.totals.totV1) * 100).toFixed(1) + '%' : '0.0%') : (r.ownTotal1 ? ((r.v1 / r.ownTotal1) * 100).toFixed(1) + '%' : '0.0%'))
@@ -1348,7 +1364,24 @@
                 document.getElementById('analyticsFuelCost').innerText = Math.round(totalC).toLocaleString() + ' ден.';
                 const typesToMeasure = selType === 'ALL' ? ['Бензин', 'Плин (LPG)', 'Дизел'] : [selType], perType = {}; typesToMeasure.forEach(t => perType[t] = { km: 0, liters: 0 });
                 let totalKm = 0;
-                Object.values(vehicles || {}).forEach(v => { if (!v?.plate || !plates.has(v.plate)) return; totalKm += this.computeVehiclePeriodKmAndAvg(v.plate, fuel, sDate, eDate, null).km; typesToMeasure.forEach(t => { const st = this.computeVehiclePeriodKmAndAvg(v.plate, fuel, sDate, eDate, t); if (st.km > 0 && st.liters > 0) { perType[t].km += st.km; perType[t].liters += st.liters; } }); });
+                const kmBox = document.getElementById('analyticsKmPerVehicle');
+                const kmRows = [];
+                Object.values(vehicles || {}).forEach(v => {
+                    if (!v?.plate || !plates.has(v.plate)) return;
+                    const baseSt = this.computeVehiclePeriodKmAndAvg(v.plate, fuel, sDate, eDate, null);
+                    totalKm += baseSt.km;
+                    const avgParts = [];
+                    typesToMeasure.forEach(t => {
+                        const st = this.computeVehiclePeriodKmAndAvg(v.plate, fuel, sDate, eDate, t);
+                        if (st.km > 0 && st.liters > 0) {
+                            perType[t].km += st.km;
+                            perType[t].liters += st.liters;
+                            avgParts.push(`${t}: ${((st.liters / st.km) * 100).toFixed(1)}`);
+                        }
+                    });
+                    kmRows.push(`<div class="flex justify-between gap-2"><span class="truncate">${v.model} (${v.plate})</span><span class="text-right whitespace-nowrap"><b class="text-blue-300">${Math.round(baseSt.km).toLocaleString()} км</b>${avgParts.length ? `<span class="text-slate-400 text-[10px] ml-1">(${avgParts.join(', ')})</span>` : ''}</span></div>`);
+                });
+                if (kmBox) kmBox.innerHTML = kmRows.length ? kmRows.join('') : '<div class="text-slate-500">Нема податоци</div>';
                 document.getElementById('analyticsTotalKm').innerText = totalKm.toLocaleString() + ' км';
                 const parts = typesToMeasure.filter(t => perType[t].km > 0 && perType[t].liters > 0).map(t => `<div>${t}: <b>${((perType[t].liters / perType[t].km) * 100).toFixed(1)} L/100км</b></div>`);
                 document.getElementById('analyticsAvgConsumption').innerHTML = parts.length ? parts.join('') : 'Просек: -';
